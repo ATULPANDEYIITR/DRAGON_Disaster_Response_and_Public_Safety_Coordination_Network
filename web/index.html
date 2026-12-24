@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1019">
+  <meta name="description" content="DRAGON local-first incident, resource, and task coordination workspace.">
+  <title>DRAGON | Coordination workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="DRAGON home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none"><path d="M20 3.5 34 11.5v17L20 36.5 6 28.5v-17L20 3.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M20 10v20M10 15.5l20 9M30 15.5l-20 9" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="4.2" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-copy"><strong>DRAGON</strong><small>COORDINATION NETWORK</small></span>
+      </a>
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a class="nav-link is-active" href="#overview">Overview</a>
+        <a class="nav-link" href="#incidents">Incidents</a>
+        <a class="nav-link" href="#resources">Resources</a>
+        <a class="nav-link" href="#tasks">Tasks</a>
+        <a class="nav-link" href="#activity">Activity</a>
+      </nav>
+      <div class="top-actions">
+        <span class="local-indicator"><span class="pulse-dot"></span> LOCAL WORKSPACE</span>
+        <button class="button button-primary button-small" type="button" data-open-dialog="incident-dialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          New incident
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="hero" id="overview" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> SITUATION WORKSPACE <span class="eyebrow-separator">/</span> LOCAL INSTANCE</div>
+          <h1 id="page-title">Clear picture.<br><span>Coordinated response.</span></h1>
+          <p class="hero-description">A shared view of incidents, resources, and follow-up work. Keep records current, assignments visible, and decisions traceable.</p>
+        </div>
+        <div class="hero-side">
+          <div class="clock-card">
+            <span class="clock-label">WORKSPACE TIME</span>
+            <strong id="workspace-date">—</strong>
+            <span id="last-updated" class="clock-subtext">Waiting for local data</span>
+          </div>
+          <button class="button button-quiet refresh-button" type="button" id="refresh-button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 8A6.5 6.5 0 0 0 4.5 6.2L3 8m0 0V4.5M3 8h3.5M3.8 12A6.5 6.5 0 0 0 15.5 13.8L17 12m0 0v3.5M17 12h-3.5"/></svg>
+            Refresh view
+          </button>
+        </div>
+      </section>
+
+      <div class="safety-banner" role="note">
+        <span class="safety-symbol" aria-hidden="true">!</span>
+        <p><strong>Operational boundary</strong><span>Planning and exercise workspace only. DRAGON does not dispatch responders, issue public alerts, or replace emergency services.</span></p>
+        <a href="https://www.ready.gov/" target="_blank" rel="noopener noreferrer">Preparedness guidance <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <section class="metrics-grid" aria-label="Workspace summary">
+        <article class="metric-card metric-card-emphasis">
+          <div class="metric-topline"><span>OPEN INCIDENTS</span><span class="metric-icon metric-icon-red">01</span></div>
+          <strong class="metric-value" id="metric-open">—</strong>
+          <span class="metric-caption">Not marked resolved</span>
+        </article>
+        <article class="metric-card">
+          <div class="metric-topline"><span>CRITICAL PRIORITY</span><span class="metric-icon">!</span></div>
+          <strong class="metric-value" id="metric-critical">—</strong>
+          <span class="metric-caption">Open P1 incidents</span>
+        </article>
+        <article class="metric-card">
+          <div class="metric-topline"><span>AVAILABLE RESOURCES</span><span class="metric-icon">◈</span></div>
+          <strong class="metric-value" id="metric-resources">—</strong>
+          <span class="metric-caption">Marked available</span>
+        </article>
+        <article class="metric-card">
+          <div class="metric-topline"><span>ACTIVE TASKS</span><span class="metric-icon">↗</span></div>
+          <strong class="metric-value" id="metric-tasks">—</strong>
+          <span class="metric-caption">Active or blocked</span>
+        </article>
+      </section>
+
+      <div class="section-heading">
+        <div><span class="section-kicker">01 / SITUATION</span><h2>Incident overview</h2></div>
+        <a class="text-link" href="#incidents">View all incidents <span aria-hidden="true">→</span></a>
+      </div>
+
+      <section class="main-grid" aria-label="Incident overview and operating notes">
+        <article class="panel incidents-panel" id="incidents">
+          <div class="panel-header">
+            <div><h3>Incident register</h3><p>Current records and their latest status</p></div>
+            <span class="count-pill" id="incident-count">0 RECORDS</span>
+          </div>
+          <div class="filter-row">
+            <label class="search-box">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8"/><path d="m13.2 13.2 4 4"/></svg>
+              <span class="sr-only">Search incidents</span>
+              <input type="search" id="incident-search" placeholder="Search title or location…" autocomplete="off">
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Filter incidents by status</span>
+              <select id="incident-filter">
+                <option value="All">All statuses</option>
+                <option value="Open">Open</option>
+                <option value="Monitoring">Monitoring</option>
+                <option value="Contained">Contained</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </label>
+          </div>
+          <div class="records-list" id="incidents-list" aria-live="polite">
+            <div class="loading-state"><span class="loader"></span> Loading incident records…</div>
+          </div>
+        </article>
+
+        <aside class="panel briefing-panel">
+          <div class="panel-header">
+            <div><h3>Operating picture</h3><p>At-a-glance workspace signals</p></div>
+            <span class="panel-mark" aria-hidden="true">DR</span>
+          </div>
+          <div class="briefing-stat">
+            <span class="briefing-label">RESOLVED TODAY</span>
+            <strong id="metric-resolved">—</strong>
+            <span class="briefing-note">Records updated to resolved today (UTC)</span>
+          </div>
+          <div class="briefing-divider"></div>
+          <div class="briefing-stat">
+            <span class="briefing-label">REGISTERED RECORDS</span>
+            <div class="record-totals">
+              <span><strong id="total-incidents">—</strong> incidents</span>
+              <span><strong id="total-resources">—</strong> resources</span>
+              <span><strong id="total-tasks">—</strong> tasks</span>
+            </div>
+          </div>
+          <div class="briefing-note-box">
+            <span class="note-mark" aria-hidden="true">i</span>
+            <p>Confirm field conditions through approved channels. A record in this workspace is not independent verification.</p>
+          </div>
+        </aside>
+      </section>
+
+      <div class="section-heading section-heading-spaced" id="resources">
+        <div><span class="section-kicker">02 / CAPACITY</span><h2>Resource register</h2></div>
+        <button class="button button-outline" type="button" data-open-dialog="resource-dialog"><span aria-hidden="true">+</span> Add resource</button>
+      </div>
+      <section class="panel section-panel">
+        <div class="panel-header">
+          <div><h3>Available capability</h3><p>Track the status and recorded location of resources</p></div>
+          <span class="count-pill" id="resource-count">0 RECORDS</span>
+        </div>
+        <div class="resource-grid" id="resources-grid" aria-live="polite">
+          <div class="empty-state">No resources registered yet.</div>
+        </div>
+      </section>
+
+      <div class="section-heading section-heading-spaced" id="tasks">
+        <div><span class="section-kicker">03 / EXECUTION</span><h2>Follow-up tasks</h2></div>
+        <button class="button button-outline" id="new-task-button" type="button" data-open-dialog="task-dialog"><span aria-hidden="true">+</span> Create task</button>
+      </div>
+      <section class="panel section-panel">
+        <div class="panel-header">
+          <div><h3>Task board</h3><p>Actions linked to an incident and an accountable team or role</p></div>
+          <span class="count-pill" id="task-count">0 RECORDS</span>
+        </div>
+        <div class="task-list" id="tasks-list" aria-live="polite">
+          <div class="empty-state">No tasks have been created yet.</div>
+        </div>
+      </section>
+
+      <div class="section-heading section-heading-spaced" id="activity">
+        <div><span class="section-kicker">04 / RECORD</span><h2>Activity timeline</h2></div>
+        <span class="quiet-label">LATEST CHANGES</span>
+      </div>
+      <section class="panel activity-panel">
+        <div id="activity-list" class="activity-list" aria-live="polite">
+          <div class="empty-state">Activity will appear here as records are created or updated.</div>
+        </div>
+        <div class="activity-footnote">Local application history · Not tamper-proof or a certified audit record</div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand"><span class="footer-mark">D</span><strong>DRAGON</strong><span>v1.0.0</span></div>
+      <p>Designed for clear coordination. Operate through your approved response procedures.</p>
+      <a href="https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network" target="_blank" rel="noopener noreferrer">Project repository <span aria-hidden="true">↗</span></a>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog class="modal" id="incident-dialog" aria-labelledby="incident-dialog-title">
+    <form class="modal-form" id="incident-form">
+      <div class="modal-heading"><div><span class="section-kicker">NEW RECORD</span><h2 id="incident-dialog-title">Register incident</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+      <p class="modal-intro">Capture a concise, factual picture. Do not enter unnecessary personal or medical details.</p>
+      <label class="field-label">Incident title <input name="title" required minlength="3" maxlength="120" placeholder="e.g. Waterlogging near Sector 4"></label>
+      <label class="field-label">Location / area <input name="location" required minlength="2" maxlength="120" placeholder="Area, sector, or reference point"></label>
+      <div class="form-grid">
+        <label class="field-label">Category<select name="category"><option>Weather</option><option>Fire</option><option>Flood</option><option>Medical</option><option>Infrastructure</option><option>Hazardous materials</option><option>Other</option></select></label>
+        <label class="field-label">Priority<select name="priority"><option value="P1">P1 · Critical</option><option value="P2" selected>P2 · High</option><option value="P3">P3 · Elevated</option><option value="P4">P4 · Routine</option></select></label>
+      </div>
+      <label class="field-label">Situation summary <textarea name="summary" rows="3" maxlength="600" placeholder="What is recorded, what is unconfirmed, and what needs follow-up?"></textarea></label>
+      <div class="modal-actions"><button class="button button-quiet" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save incident</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="resource-dialog" aria-labelledby="resource-dialog-title">
+    <form class="modal-form" id="resource-form">
+      <div class="modal-heading"><div><span class="section-kicker">NEW RECORD</span><h2 id="resource-dialog-title">Register resource</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+      <p class="modal-intro">Record a resource and its reported status. Confirm availability through your normal channels.</p>
+      <label class="field-label">Resource name <input name="name" required minlength="2" maxlength="100" placeholder="e.g. Response Team Alpha"></label>
+      <div class="form-grid">
+        <label class="field-label">Resource type<select name="kind"><option>Team</option><option>Vehicle</option><option>Equipment</option><option>Supply</option><option>Facility</option></select></label>
+        <label class="field-label">Status<select name="status"><option>Available</option><option>Assigned</option><option>Out of service</option></select></label>
+      </div>
+      <label class="field-label">Recorded location <input name="location" required minlength="2" maxlength="120" placeholder="Base, area, or staging point"></label>
+      <label class="field-label">Notes <textarea name="notes" rows="2" maxlength="300" placeholder="Optional capability or coordination note"></textarea></label>
+      <div class="modal-actions"><button class="button button-quiet" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save resource</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="task-dialog" aria-labelledby="task-dialog-title">
+    <form class="modal-form" id="task-form">
+      <div class="modal-heading"><div><span class="section-kicker">NEW RECORD</span><h2 id="task-dialog-title">Create follow-up task</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+      <p class="modal-intro">Every task must be linked to an incident and an accountable team or role.</p>
+      <label class="field-label">Task title <input name="title" required minlength="3" maxlength="120" placeholder="e.g. Verify alternate access route"></label>
+      <label class="field-label">Linked incident<select name="incident_id" id="task-incident" required><option value="">Select an incident</option></select></label>
+      <label class="field-label">Assignee / team / role <input name="assignee" required minlength="2" maxlength="80" placeholder="e.g. Logistics Cell"></label>
+      <div class="form-grid">
+        <label class="field-label">Priority<select name="priority"><option value="P1">P1 · Critical</option><option value="P2" selected>P2 · High</option><option value="P3">P3 · Elevated</option><option value="P4">P4 · Routine</option></select></label>
+        <label class="field-label">Due date <input name="due_date" type="date"></label>
+      </div>
+      <div class="modal-actions"><button class="button button-quiet" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Create task</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
