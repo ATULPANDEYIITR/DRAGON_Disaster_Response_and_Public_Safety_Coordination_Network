@@ -84,6 +84,7 @@ class DragonHandler(BaseHTTPRequestHandler):
             raise RequestProblem("Host header must target this local DRAGON instance.", 403)
 
     def _check_origin(self) -> None:
+        self._check_host()
         origin = self.headers.get("Origin")
         if not origin:
             return
@@ -142,7 +143,6 @@ class DragonHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         try:
-            self._check_host()
             self._check_origin()
             payload = self._read_json()
             path = self._path()
