@@ -1,0 +1,76 @@
+import json
+import tempfile
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from dragon.server import create_server
+
+
+class ApiIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.server = create_server("127.0.0.1", 0, self.temporary.name)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temporary.cleanup()
+
+    def request(self, method, path, payload=None, content_type="application/json", origin=None):
+        body = None if payload is None else json.dumps(payload).encode("utf-8")
+        headers = {}
+        if body is not None:
+            headers["Content-Type"] = content_type
+        if origin:
+            headers["Origin"] = origin
+        request = Request(self.base + path, data=body, headers=headers, method=method)
+        try:
+            with urlopen(request, timeout=3) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except HTTPError as error:
+            return error.code, json.loads(error.read().decode("utf-8"))
+
+    def test_health_and_static_dashboard(self):
+        status, health = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(health["status"], "ok")
+        with urlopen(self.base + "/", timeout=3) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn(b"DRAGON", response.read())
+
+    def test_create_incident_and_read_dashboard(self):
+        status, created = self.request("POST", "/api/incidents", {
+            "title": "Bridge inspection",
+            "location": "North sector",
+            "category": "Infrastructure",
+            "priority": "P2",
+        })
+        self.assertEqual(status, 201)
+        self.assertIn("id", created["item"])
+        status, dashboard = self.request("GET", "/api/dashboard")
+        self.assertEqual(status, 200)
+        self.assertEqual(dashboard["incident_count"], 1)
+
+    def test_rejects_invalid_content_type(self):
+        status, body = self.request("POST", "/api/incidents", {}, content_type="text/plain")
+        self.assertEqual(status, 415)
+        self.assertIn("error", body)
+
+    def test_rejects_cross_origin_mutation(self):
+        status, body = self.request("POST", "/api/incidents", {}, origin="https://attacker.example")
+        self.assertEqual(status, 403)
+        self.assertIn("error", body)
+
+    def test_rejects_unknown_route(self):
+        status, _ = self.request("GET", "/api/not-a-route")
+        self.assertEqual(status, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

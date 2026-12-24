@@ -1,0 +1,100 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from dragon.store import DataStore, ValidationError
+
+
+class DataStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.path = Path(self.temporary.name) / "state.json"
+        self.store = DataStore(self.path)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def create_incident(self):
+        return self.store.create_incident({
+            "title": "River level monitoring",
+            "location": "Sector 4",
+            "category": "Flood",
+            "priority": "P1",
+            "summary": "Training exercise record",
+        })
+
+    def test_create_incident_and_dashboard_counts(self):
+        incident = self.create_incident()
+        dashboard = self.store.dashboard()
+        self.assertEqual(incident["status"], "Open")
+        self.assertEqual(dashboard["open_incidents"], 1)
+        self.assertEqual(dashboard["critical_incidents"], 1)
+        self.assertEqual(dashboard["incident_count"], 1)
+
+    def test_rejects_short_title_and_unknown_fields(self):
+        with self.assertRaises(ValidationError):
+            self.store.create_incident({"title": "no", "location": "Sector 4"})
+        with self.assertRaises(ValidationError):
+            self.store.create_incident({
+                "title": "Incident title",
+                "location": "Sector 4",
+                "unexpected": "not allowed",
+            })
+
+    def test_update_incident_records_activity(self):
+        incident = self.create_incident()
+        updated = self.store.update_incident(incident["id"], {"status": "Monitoring"})
+        self.assertEqual(updated["status"], "Monitoring")
+        self.assertEqual(self.store.list_records("activity")[0]["entity_id"], incident["id"])
+
+    def test_create_resource_and_update_status(self):
+        resource = self.store.create_resource({
+            "name": "Response Team Alpha",
+            "kind": "Team",
+            "location": "Base 1",
+        })
+        self.assertEqual(self.store.dashboard()["available_resources"], 1)
+        updated = self.store.update_resource(resource["id"], {"status": "Assigned"})
+        self.assertEqual(updated["status"], "Assigned")
+        self.assertEqual(self.store.dashboard()["available_resources"], 0)
+
+    def test_task_must_reference_existing_incident(self):
+        with self.assertRaises(ValidationError):
+            self.store.create_task({
+                "title": "Check access route",
+                "incident_id": "00000000-0000-0000-0000-000000000000",
+                "assignee": "Team Alpha",
+            })
+
+    def test_task_creation_and_status_aggregate(self):
+        incident = self.create_incident()
+        task = self.store.create_task({
+            "title": "Verify alternate route",
+            "incident_id": incident["id"],
+            "assignee": "Team Alpha",
+            "status": "Active",
+            "due_date": "2026-12-31",
+        })
+        self.assertEqual(task["status"], "Active")
+        self.assertEqual(self.store.dashboard()["active_tasks"], 1)
+
+    def test_persistence_survives_store_reopen(self):
+        self.create_incident()
+        reopened = DataStore(self.path)
+        self.assertEqual(len(reopened.list_records("incidents")), 1)
+
+    def test_corrupt_state_fails_closed(self):
+        self.path.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            DataStore(self.path)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
+
+    def test_invalid_schema_fails_closed(self):
+        self.path.write_text(json.dumps({"schema_version": 999}), encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            DataStore(self.path)
+
+
+if __name__ == "__main__":
+    unittest.main()
