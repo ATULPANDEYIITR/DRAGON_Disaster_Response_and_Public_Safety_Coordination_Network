@@ -196,8 +196,8 @@ def create_server(host: str, port: int, data_dir: str | Path) -> DragonHTTPServe
         raise ValueError("DRAGON_HOST must be the loopback address 127.0.0.1.") from exc
     if not address.is_loopback or address.version != 4:
         raise ValueError("DRAGON_HOST must be the loopback address 127.0.0.1.")
-    if not isinstance(port, int) or not 1 <= port <= 65535:
-        raise ValueError("DRAGON_PORT must be an integer between 1 and 65535.")
+    if type(port) is not int or not 0 <= port <= 65535:
+        raise ValueError("port must be an integer between 0 and 65535.")
     store = DataStore(Path(data_dir) / "state.json")
 
     class BoundHandler(DragonHandler):
@@ -213,6 +213,8 @@ def run_server() -> None:
         port = int(os.environ.get("DRAGON_PORT", "8000"))
     except ValueError as exc:
         raise ValueError("DRAGON_PORT must be an integer between 1 and 65535.") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError("DRAGON_PORT must be an integer between 1 and 65535.")
     data_dir = os.environ.get("DRAGON_DATA_DIR", "./data")
     server = create_server(host, port, data_dir)
     print(f"DRAGON local workspace: http://{host}:{server.server_address[1]}")

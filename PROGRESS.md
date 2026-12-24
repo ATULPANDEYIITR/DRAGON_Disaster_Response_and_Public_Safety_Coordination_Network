@@ -38,6 +38,7 @@
 ## CI findings
 
 - First workflow run: C++17/CMake build and smoke test passed.
+- The first executed Python matrix found the integration-test factory disallowed port 0, which the tests use to request an ephemeral port. The store tests passed; API test setup failed before assertions. The test-only factory path now permits port 0 while the production entry point still enforces ports 1–65535.
 - Python matrix did not reach compilation or tests because setup-python pip caching required a dependency manifest that this dependency-free repository intentionally does not have. The cache setting is being removed; setup actions are being updated to the current Node 24-compatible major releases.
 
 ## Next steps

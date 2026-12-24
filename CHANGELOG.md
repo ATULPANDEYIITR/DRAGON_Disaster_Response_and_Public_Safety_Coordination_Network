@@ -9,6 +9,9 @@ All notable project changes are recorded here.
 - Delivery plan, progress log, architecture, and security guidance.
 - Configuration example and expanded repository hygiene rules.
 
+### Fixed
+- Permit ephemeral port allocation in the programmatic HTTP server factory for integration tests while retaining strict production port validation.
+
 ### Changed
 - Replaced the initialization stubs with a loopback-only Python API, JSON-backed records, and a responsive dashboard.
 - Added incident/resource/task validation, atomic persistence, activity history, HTTP integration tests, and C++17 smoke coverage.
