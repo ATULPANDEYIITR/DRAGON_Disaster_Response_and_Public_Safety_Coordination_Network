@@ -270,3 +270,20 @@ class DataStore:
             return record
 
         return self._change(apply)
+
+
+    def update_task(self, record_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        _keys(payload, {"status"})
+        if not payload:
+            raise ValidationError("Provide a task status to update.")
+
+        def apply(state: dict[str, Any]) -> dict[str, Any]:
+            record = next((item for item in state["tasks"] if item["id"] == record_id), None)
+            if record is None:
+                raise KeyError("Task not found.")
+            record["status"] = _choice(payload.get("status"), "status", TASK_STATUSES, record["status"])
+            record["updated_at"] = _timestamp()
+            self._activity(state, "Task status changed", record["title"] + " · " + record["status"], "task", record_id)
+            return record
+
+        return self._change(apply)

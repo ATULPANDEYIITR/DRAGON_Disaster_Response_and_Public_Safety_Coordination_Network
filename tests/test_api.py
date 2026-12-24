@@ -57,6 +57,22 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(dashboard["incident_count"], 1)
 
+    def test_create_and_update_task_status(self):
+        _, incident = self.request("POST", "/api/incidents", {
+            "title": "Access route check",
+            "location": "North sector",
+            "category": "Infrastructure",
+        })
+        _, created = self.request("POST", "/api/tasks", {
+            "title": "Verify alternate route",
+            "incident_id": incident["item"]["id"],
+            "assignee": "Planning Cell",
+        })
+        task_id = created["item"]["id"]
+        status, updated = self.request("PATCH", "/api/tasks/" + task_id, {"status": "Completed"})
+        self.assertEqual(status, 200)
+        self.assertEqual(updated["item"]["status"], "Completed")
+
     def test_rejects_invalid_content_type(self):
         status, body = self.request("POST", "/api/incidents", {}, content_type="text/plain")
         self.assertEqual(status, 415)

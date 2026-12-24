@@ -257,3 +257,18 @@ h1 span { color: #9eafc4; font-weight: 580; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.task-status-control select {
+  max-width: 124px;
+  min-width: 96px;
+  padding: 6px 23px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: #b6c4d5;
+  background: #101a29;
+  font-size: 9px;
+}
+@media (max-width: 520px) {
+  .task-status-control { grid-column: 2; grid-row: 1; }
+  .task-status-control select { min-width: 92px; max-width: 110px; }
+}

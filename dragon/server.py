@@ -170,6 +170,8 @@ class DragonHandler(BaseHTTPRequestHandler):
                 item = self.store.update_incident(record_id, payload)
             elif collection == "resources":
                 item = self.store.update_resource(record_id, payload)
+            elif collection == "tasks":
+                item = self.store.update_task(record_id, payload)
             else:
                 self._error("Route not found.", 404)
                 return

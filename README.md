@@ -49,7 +49,7 @@ Copy `.env.example` as a reference for supported settings. The application does 
 2. Register an incident with a meaningful title, location, category, priority, and short situation summary.
 3. Register resources and keep their availability status current.
 4. Create tasks and link each task to an incident.
-5. Update incident and resource statuses, and create prioritized follow-up tasks with due dates.
+5. Update incident, resource, and task statuses; create prioritized follow-up tasks with due dates.
 6. Review the activity timeline for a record of changes made through the application.
 
 Use concise, factual, time-stamped notes. Do not enter unnecessary personal, medical, or otherwise sensitive information. The activity log is an application record, not a legally certified or tamper-proof audit trail.
@@ -80,6 +80,7 @@ The JSON API is same-origin and intended for the bundled interface:
 | PATCH | `/api/resources/{id}` | Update resource status |
 | GET | `/api/tasks` | Tasks |
 | POST | `/api/tasks` | Create a task |
+| PATCH | `/api/tasks/{id}` | Update task status |
 | GET | `/api/activity` | Recent activity entries |
 
 Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model and request behavior.

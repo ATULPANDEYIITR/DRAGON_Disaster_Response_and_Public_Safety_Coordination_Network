@@ -5,6 +5,7 @@ All notable project changes are recorded here.
 ## Unreleased
 
 ### Added
+- Task status transitions (planned, active, blocked, completed) with activity history.
 - Local-first disaster response coordination workspace scope and safety boundary.
 - Delivery plan, progress log, architecture, and security guidance.
 - Configuration example and expanded repository hygiene rules.

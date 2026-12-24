@@ -79,6 +79,17 @@ class DataStoreTests(unittest.TestCase):
         self.assertEqual(task["status"], "Active")
         self.assertEqual(self.store.dashboard()["active_tasks"], 1)
 
+    def test_update_task_status_records_activity(self):
+        incident = self.create_incident()
+        task = self.store.create_task({
+            "title": "Confirm assembly point",
+            "incident_id": incident["id"],
+            "assignee": "Planning Cell",
+        })
+        updated = self.store.update_task(task["id"], {"status": "Completed"})
+        self.assertEqual(updated["status"], "Completed")
+        self.assertEqual(self.store.list_records("activity")[0]["entity_type"], "task")
+
     def test_persistence_survives_store_reopen(self):
         self.create_incident()
         reopened = DataStore(self.path)

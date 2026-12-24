@@ -30,6 +30,7 @@
 ## Pending / verification
 
 - [x] Implement local API, validated records, atomic JSON persistence, dashboard UI, Python tests, and C++17 smoke target.
+- [x] Add task status transitions from the task board and API, with activity history and unit/integration coverage.
 - [x] C++17/CMake CI job passed on the first run.
 - [ ] Complete Python tests and JavaScript syntax checks in GitHub Actions after fixing the initial workflow setup error.
 - [ ] Fresh-clone verification cannot be performed from this execution environment because outbound DNS access to GitHub is unavailable; repository reads/writes are being performed through the connected GitHub integration.

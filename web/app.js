@@ -3,6 +3,7 @@
 const state = { dashboard: null, incidents: [], resources: [], tasks: [], activity: [] };
 const INCIDENT_STATUSES = ["Open", "Monitoring", "Contained", "Resolved"];
 const RESOURCE_STATUSES = ["Available", "Assigned", "Out of service"];
+const TASK_STATUSES = ["Planned", "Active", "Blocked", "Completed"];
 let toastTimer;
 
 const byId = (id) => document.getElementById(id);
@@ -113,9 +114,10 @@ function renderTasks() {
   const incidents = new Map(state.incidents.map((item) => [item.id, item.title]));
   list.innerHTML = state.tasks.map((task) => {
     const incidentTitle = incidents.get(task.incident_id) || "Incident record unavailable";
+    const options = TASK_STATUSES.map((status) => '<option value="' + status + '"' + (task.status === status ? " selected" : "") + ">" + status + "</option>").join("");
     return '<article class="task-row"><div class="task-info"><strong>' + escapeHtml(task.title) + '</strong><span>' + escapeHtml(incidentTitle) + "</span></div>" +
       '<span class="task-assignee">' + escapeHtml(task.assignee) + '</span><span class="task-date">' + escapeHtml(formatDate(task.due_date)) + '</span>' +
-      '<span class="task-status ' + statusClass(task.status) + '">' + escapeHtml(task.status) + "</span></article>";
+      '<label class="task-status-control" for="task-status-' + escapeHtml(task.id) + '"><span class="sr-only">Update status for ' + escapeHtml(task.title) + '</span><select id="task-status-' + escapeHtml(task.id) + '" data-task-status data-id="' + escapeHtml(task.id) + '">' + options + "</select></label></article>";
   }).join("");
 }
 
@@ -224,6 +226,10 @@ document.addEventListener("change", async (event) => {
     } else if (target.matches("[data-resource-status]")) {
       await api("/api/resources/" + encodeURIComponent(incidentId), { method: "PATCH", body: JSON.stringify({ status: target.value }) });
       toast("Resource status updated.");
+      await load();
+    } else if (target.matches("[data-task-status]")) {
+      await api("/api/tasks/" + encodeURIComponent(incidentId), { method: "PATCH", body: JSON.stringify({ status: target.value }) });
+      toast("Task status updated.");
       await load();
     }
   } catch (error) {
