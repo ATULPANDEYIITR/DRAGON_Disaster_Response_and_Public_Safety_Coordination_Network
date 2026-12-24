@@ -67,6 +67,12 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertIn("error", body)
 
+    def test_rejects_untrusted_host_header(self):
+        request = Request(self.base + "/api/health", headers={"Host": "attacker.example"}, method="GET")
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=3)
+        self.assertEqual(raised.exception.code, 403)
+
     def test_rejects_unknown_route(self):
         status, _ = self.request("GET", "/api/not-a-route")
         self.assertEqual(status, 404)

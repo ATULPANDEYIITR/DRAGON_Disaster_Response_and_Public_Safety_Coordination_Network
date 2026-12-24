@@ -37,7 +37,7 @@ The data file contains a schema version and arrays for the four record types. Un
 - Create/update endpoints accept JSON only, enforce a 32 KiB body cap, validate field names and lengths, and return structured errors.
 - Mutations are serialized under a re-entrant lock.
 - Writes use a temporary file in the destination directory followed by atomic replacement.
-- Browser mutation requests with an Origin header must match the request host.
+- Requests must use the expected loopback Host header; browser mutations with an Origin header must match that host.
 - Static files are served only from a fixed route allowlist.
 
 ## Operational boundary

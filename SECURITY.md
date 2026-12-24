@@ -20,6 +20,7 @@ Do not publish secrets, personal information, or exploitable details in a public
 
 - Standard-library-only runtime.
 - Loopback binding enforced by configuration validation.
+- Strict loopback Host-header allowlist to reduce DNS-rebinding exposure.
 - Same-origin check for browser mutations when an Origin header is present.
 - JSON content-type enforcement and request size limits.
 - Strict field allowlists and bounded text validation.

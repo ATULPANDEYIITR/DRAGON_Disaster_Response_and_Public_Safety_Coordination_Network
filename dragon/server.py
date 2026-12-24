@@ -73,6 +73,16 @@ class DragonHandler(BaseHTTPRequestHandler):
             raise RequestProblem("JSON body must be an object.", 400)
         return payload
 
+    def _check_host(self) -> None:
+        parsed = urlsplit("//" + self.headers.get("Host", ""))
+        try:
+            supplied_port = parsed.port
+        except ValueError as exc:
+            raise RequestProblem("Invalid Host header.", 400) from exc
+        expected_port = self.server.server_address[1]
+        if parsed.hostname != "127.0.0.1" or parsed.username or parsed.password or supplied_port not in (None, expected_port):
+            raise RequestProblem("Host header must target this local DRAGON instance.", 403)
+
     def _check_origin(self) -> None:
         origin = self.headers.get("Origin")
         if not origin:
@@ -97,6 +107,11 @@ class DragonHandler(BaseHTTPRequestHandler):
             self._error("The request could not be completed.", 500)
 
     def do_GET(self) -> None:
+        try:
+            self._check_host()
+        except RequestProblem as exc:
+            self._problem(exc)
+            return
         path = self._path()
         if path in ASSETS:
             filename, content_type = ASSETS[path]
@@ -127,6 +142,7 @@ class DragonHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         try:
+            self._check_host()
             self._check_origin()
             payload = self._read_json()
             path = self._path()
