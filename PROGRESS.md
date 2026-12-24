@@ -29,12 +29,17 @@
 
 ## Pending / verification
 
-- [ ] Implement and validate application and UI.
-- [ ] Run test suite and C++ build in an execution environment.
-- [ ] Verify GitHub Actions on the pushed commit.
+- [x] Implement local API, validated records, atomic JSON persistence, dashboard UI, Python tests, and C++17 smoke target.
+- [x] C++17/CMake CI job passed on the first run.
+- [ ] Complete Python tests and JavaScript syntax checks in GitHub Actions after fixing the initial workflow setup error.
 - [ ] Fresh-clone verification cannot be performed from this execution environment because outbound DNS access to GitHub is unavailable; repository reads/writes are being performed through the connected GitHub integration.
 - [ ] Release tag cannot be created through the current GitHub integration.
 
+## CI findings
+
+- First workflow run: C++17/CMake build and smoke test passed.
+- Python matrix did not reach compilation or tests because setup-python pip caching required a dependency manifest that this dependency-free repository intentionally does not have. The cache setting is being removed; setup actions are being updated to the current Node 24-compatible major releases.
+
 ## Next steps
 
-Complete the core API, tests, responsive dashboard, and CI; push each stable change as a conventional commit; inspect remote CI state; update this file with verified outcomes.
+Verify the corrected Python matrix and JavaScript syntax job; inspect the final diff; update the final progress checklist with observed workflow outcomes.

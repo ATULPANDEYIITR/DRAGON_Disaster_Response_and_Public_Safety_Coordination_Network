@@ -71,6 +71,24 @@ class ApiIntegrationTests(unittest.TestCase):
         status, _ = self.request("GET", "/api/not-a-route")
         self.assertEqual(status, 404)
 
+    def test_rejects_request_body_over_limit(self):
+        status, body = self.request("POST", "/api/incidents", {
+            "title": "x" * 40000,
+            "location": "North sector",
+        })
+        self.assertEqual(status, 413)
+        self.assertIn("error", body)
+
+    def test_security_headers_are_present(self):
+        with urlopen(self.base + "/api/health", timeout=3) as response:
+            self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+            self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertIn("frame-ancestors 'none'", response.headers.get("Content-Security-Policy", ""))
+
+    def test_non_loopback_bind_is_rejected(self):
+        with self.assertRaises(ValueError):
+            create_server("0.0.0.0", 8000, self.temporary.name)
+
 
 if __name__ == "__main__":
     unittest.main()

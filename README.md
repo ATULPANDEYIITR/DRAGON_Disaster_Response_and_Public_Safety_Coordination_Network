@@ -49,7 +49,7 @@ Copy `.env.example` as a reference for supported settings. The application does 
 2. Register an incident with a meaningful title, location, category, priority, and short situation summary.
 3. Register resources and keep their availability status current.
 4. Create tasks and link each task to an incident.
-5. Update incident/resource/task statuses as the exercise or coordination picture changes.
+5. Update incident and resource statuses, and create prioritized follow-up tasks with due dates.
 6. Review the activity timeline for a record of changes made through the application.
 
 Use concise, factual, time-stamped notes. Do not enter unnecessary personal, medical, or otherwise sensitive information. The activity log is an application record, not a legally certified or tamper-proof audit trail.
