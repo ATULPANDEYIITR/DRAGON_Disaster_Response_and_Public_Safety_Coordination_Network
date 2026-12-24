@@ -1,0 +1,45 @@
+# Architecture
+
+## Overview
+
+DRAGON is a small, local-first web application. The browser talks to a Python HTTP server over loopback. The server validates every mutation and stores a versioned JSON document on the same workstation.
+
+```text
+Browser (same-origin static UI)
+          |
+          | HTTP / JSON over 127.0.0.1
+          v
+Threaded Python HTTP server
+          |
+          +-- request routing and security headers
+          +-- validation and domain rules
+          +-- JSON-backed store
+                  |
+                  v
+          data/state.json
+          (atomic file replacement)
+```
+
+No hosted APIs, external JavaScript packages, map tiles, geocoding, identity providers, messaging gateways, or emergency-service integrations are used.
+
+## Domain records
+
+- **Incident:** title, location label, category, priority, status, situation summary, identifiers, creation/update timestamps.
+- **Resource:** name, kind, status, location label, optional notes, identifiers, timestamps.
+- **Task:** title, linked incident, assignee label, priority, status, optional due date, identifiers, timestamps.
+- **Activity:** timestamped summary of a mutation. It is an application history, not a tamper-proof audit trail.
+
+The data file contains a schema version and arrays for the four record types. Unknown schema versions and malformed state files fail closed rather than being silently overwritten.
+
+## Request behavior
+
+- Read endpoints return JSON snapshots.
+- Create/update endpoints accept JSON only, enforce a 32 KiB body cap, validate field names and lengths, and return structured errors.
+- Mutations are serialized under a re-entrant lock.
+- Writes use a temporary file in the destination directory followed by atomic replacement.
+- Browser mutation requests with an Origin header must match the request host.
+- Static files are served only from a fixed route allowlist.
+
+## Operational boundary
+
+The app does not determine incident severity, verify resource availability, provide hazard analysis, issue alerts, or initiate dispatch. Operators remain responsible for independent validation and use of approved incident command and communications procedures. It is designed for one local user, not a synchronized multi-agency environment.

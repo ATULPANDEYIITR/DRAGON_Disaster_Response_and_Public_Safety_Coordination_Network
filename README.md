@@ -1,1 +1,131 @@
-# DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network
+# DRAGON
+## Disaster Response and Public Safety Coordination Network
+
+DRAGON is a local-first coordination workspace for recording incidents, tracking response resources, assigning follow-up tasks, and maintaining a timestamped operational activity log. It is designed as a planning, exercise, and situational-awareness aid for teams that need one clear view of their work.
+
+> **Safety boundary:** DRAGON is not an emergency dispatch system, public warning platform, emergency-services replacement, or certified life-safety system. It does not contact responders, publish alerts, validate field conditions, or provide authoritative hazard guidance. In an emergency, contact the appropriate emergency services through established channels. Use fictional or appropriately de-identified records for exercises.
+
+## What it includes
+
+- Incident register with category, priority, status, location, and a concise situation summary.
+- Resource register for teams, vehicles, equipment, supplies, and facilities.
+- Task tracking linked to incidents, with assignee, priority, and status.
+- Timestamped activity history for changes made in this workspace.
+- Responsive, accessible dashboard with clear empty, loading, and error states.
+- Local JSON persistence with atomic writes and no third-party runtime dependencies.
+- A loopback-only HTTP server, bounded request bodies, input validation, and security headers.
+
+## Requirements
+
+- Python 3.11 or newer.
+- Optional: CMake 3.20+ and a C++17 compiler for the companion build check.
+- No package installation is required for the Python application or tests.
+
+## Run locally
+
+```bash
+python main.py
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The server binds to loopback by default and is intended for use on the same machine.
+
+To use a different port or data directory, set environment variables before starting:
+
+```bash
+# Linux / macOS
+DRAGON_PORT=8080 DRAGON_DATA_DIR=./data python main.py
+
+# PowerShell
+$env:DRAGON_PORT = "8080"
+$env:DRAGON_DATA_DIR = ".\data"
+python .\main.py
+```
+
+Copy `.env.example` as a reference for supported settings. The application does not automatically load a dotenv file; environment variables are read directly from the process environment.
+
+## Use the workspace
+
+1. Start the local server.
+2. Register an incident with a meaningful title, location, category, priority, and short situation summary.
+3. Register resources and keep their availability status current.
+4. Create tasks and link each task to an incident.
+5. Update incident/resource/task statuses as the exercise or coordination picture changes.
+6. Review the activity timeline for a record of changes made through the application.
+
+Use concise, factual, time-stamped notes. Do not enter unnecessary personal, medical, or otherwise sensitive information. The activity log is an application record, not a legally certified or tamper-proof audit trail.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DRAGON_HOST` | `127.0.0.1` | Bind address. Non-loopback values are rejected. |
+| `DRAGON_PORT` | `8000` | HTTP listen port, 1–65535. |
+| `DRAGON_DATA_DIR` | `./data` | Directory for `state.json`. Relative paths are resolved from the current working directory. |
+
+The runtime creates the data directory on first write. Back up the data directory while the application is stopped. Do not commit `data/` or live records.
+
+## API overview
+
+The JSON API is same-origin and intended for the bundled interface:
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | Process health and schema version |
+| GET | `/api/dashboard` | Aggregated dashboard snapshot |
+| GET | `/api/incidents` | Incident records |
+| POST | `/api/incidents` | Create an incident |
+| PATCH | `/api/incidents/{id}` | Update permitted incident fields |
+| GET | `/api/resources` | Resource records |
+| POST | `/api/resources` | Create a resource |
+| PATCH | `/api/resources/{id}` | Update resource status |
+| GET | `/api/tasks` | Tasks |
+| POST | `/api/tasks` | Create a task |
+| GET | `/api/activity` | Recent activity entries |
+
+Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model and request behavior.
+
+## Tests and quality checks
+
+Run the Python test suite with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Build the companion C++17 executable with:
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/dragon-cli
+```
+
+On Windows, the executable is typically `build\Debug\dragon-cli.exe` or `build\dragon-cli.exe`, depending on the generator.
+
+GitHub Actions runs the Python tests and CMake build on pushes and pull requests.
+
+## Architecture
+
+- `dragon/`: standard-library HTTP server, validation, and JSON-backed storage.
+- `web/`: static, same-origin dashboard assets.
+- `tests/`: unit and HTTP integration tests.
+- `main.py`: application entry point.
+- `main.cpp` and `CMakeLists.txt`: small C++17 companion build/smoke target.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Deployment and operational suitability
+
+The current deployment target is a single-user local workstation. The application deliberately binds only to loopback, has no authentication or multi-user authorization layer, and has not undergone independent safety, security, resilience, or field validation. Do **not** expose it to a network, deploy it as an operational emergency-management service, or use it as the sole source of truth for real incidents. A real multi-agency deployment would require an approved hosting model, identity and role controls, encryption, durable database and backup strategy, tamper-evident audit, monitoring, accessibility review, threat modelling, load testing, disaster recovery, integration assurance, and formal operational acceptance.
+
+## Troubleshooting
+
+- **Port already in use:** set `DRAGON_PORT` to another available port.
+- **Cannot write data:** verify that the process can write to `DRAGON_DATA_DIR`.
+- **State file is invalid:** stop the server and restore a known-good backup. DRAGON intentionally does not overwrite an unreadable state file.
+- **Page does not load:** confirm the server is running and open the loopback URL printed at startup.
+- **Changes are not visible:** refresh the page; the UI reloads the latest server snapshot.
+
+## License
+
+No license has been added. All rights remain with the repository owner.
