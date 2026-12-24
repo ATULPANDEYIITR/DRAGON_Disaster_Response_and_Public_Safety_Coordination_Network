@@ -92,8 +92,7 @@ class DragonHandler(BaseHTTPRequestHandler):
         if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.netloc.lower() != self.headers.get("Host", "").lower():
             raise RequestProblem("Cross-origin mutation rejected.", 403)
 
-    @staticmethod
-    def _path() -> str:
+    def _path(self) -> str:
         return urlsplit(self.path).path
 
     def _problem(self, exc: Exception) -> None:
