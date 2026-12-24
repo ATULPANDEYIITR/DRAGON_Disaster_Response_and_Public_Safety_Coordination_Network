@@ -36,6 +36,22 @@ jobs:
         run: node --check web/app.js
       - name: Run unit and HTTP integration tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke run the documented application entry point
+        env:
+          DRAGON_PORT: "8765"
+          DRAGON_DATA_DIR: ${{ runner.temp }}/dragon-ci-data
+        run: |
+          python main.py > "$RUNNER_TEMP/dragon.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/api/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/dragon.log"
+          exit 1
 
   cpp:
     name: C++17 / CMake
