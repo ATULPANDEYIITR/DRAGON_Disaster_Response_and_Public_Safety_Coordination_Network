@@ -1,5 +1,7 @@
 # Delivery plan
 
+The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md). Backup format behavior is specified in [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md), and analytics metrics are defined in [docs/ANALYTICS.md](docs/ANALYTICS.md).
+
 ## Definition of done
 
 - [x] Preserve the initial repository state on a dedicated backup ref.
@@ -48,3 +50,29 @@
 3. Local-first operation and zero runtime dependencies to minimize setup and supply-chain risk.
 4. No automatic emergency calls, dispatch, public warnings, map/geolocation claims, or integrations without a validated requirement.
 5. Do not describe this single-user prototype as production-certified or operationally approved for life-safety use.
+
+
+## 2026-12-29 reliability tranche
+
+- [x] Add repository assessment and 26-item prioritized roadmap.
+- [x] Add read-only versioned backup export, SHA-256 integrity check, verifier, and dashboard download.
+- [x] Harden JSON request parsing and task due-date canonicalization.
+- [x] Validate persisted records and cross-record references before accepting local state.
+- [x] Add bounded pagination to all collection read endpoints.
+- [x] Add concurrent store mutation regression coverage.
+- [x] Run the Python 3.11–3.13 matrix, JavaScript syntax and application startup checks, and C++17/CMake/CTest successfully.
+- [x] Complete validated server-side filters and overdue-task analytics.
+- [ ] Continue with structured observability, API schema, automated security/accessibility checks, and stronger backup/recovery workflows.
+
+
+## 2026-12-29 analytics and interface tranche
+
+- [x] Add a dedicated analytics service and read-only `GET /api/analytics` endpoint.
+- [x] Add due-date summaries, task completion rate, resource availability rate, status distributions, and assignee workload.
+- [x] Add a separate browser analytics renderer with responsive chart, KPI, workload, and due-date components.
+- [x] Refresh dashboard color system, hierarchy, chart panels, cards, and responsive behavior.
+- [x] Add chart-to-incident-filter interactions and combined search/status/priority/category filters.
+- [x] Add category chart drill-down, one-click filter reset, task sorting, and due-date urgency indicators.
+- [x] Serve the new analytics JavaScript asset and include it in CI syntax and HTTP asset checks.
+- [x] Document analytics behavior and metric limitations.
+- [ ] Continue with structured observability, OpenAPI schemas, accessibility automation/manual review, broader load tests, and recovery drills.

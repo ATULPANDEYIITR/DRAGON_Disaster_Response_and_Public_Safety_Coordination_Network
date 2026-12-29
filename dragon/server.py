@@ -6,17 +6,44 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from .store import DataStore, ValidationError
+from .analytics import build_analytics
+from .backup import build_backup
+from .store import (
+    INCIDENT_CATEGORIES,
+    INCIDENT_STATUSES,
+    PRIORITIES,
+    RESOURCE_KINDS,
+    RESOURCE_STATUSES,
+    TASK_STATUSES,
+    DataStore,
+    ValidationError,
+)
 
 MAX_BODY_BYTES = 32 * 1024
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 100
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/assets/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/assets/analytics.js": ("analytics.js", "text/javascript; charset=utf-8"),
 }
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON object key.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON constant '{value}' is not supported.")
+
 
 
 class DragonHandler(BaseHTTPRequestHandler):
@@ -54,9 +81,12 @@ class DragonHandler(BaseHTTPRequestHandler):
     def _read_json(self) -> dict:
         if self.headers.get_content_type() != "application/json":
             raise RequestProblem("Content-Type must be application/json.", 415)
-        raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
+        length_headers = self.headers.get_all("Content-Length", [])
+        if not length_headers:
             raise RequestProblem("Content-Length is required.", 411)
+        if len(length_headers) != 1:
+            raise RequestProblem("Multiple Content-Length headers are not allowed.", 400)
+        raw_length = length_headers[0]
         try:
             length = int(raw_length)
         except ValueError as exc:
@@ -66,8 +96,12 @@ class DragonHandler(BaseHTTPRequestHandler):
         if length > MAX_BODY_BYTES:
             raise RequestProblem("Request body exceeds 32 KiB.", 413)
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            payload = json.loads(
+                self.rfile.read(length).decode("utf-8"),
+                object_pairs_hook=_reject_duplicate_json_keys,
+                parse_constant=_reject_json_constant,
+            )
+        except (UnicodeDecodeError, ValueError) as exc:
             raise RequestProblem("Request body must be valid UTF-8 JSON.", 400) from exc
         if not isinstance(payload, dict):
             raise RequestProblem("JSON body must be an object.", 400)
@@ -94,6 +128,78 @@ class DragonHandler(BaseHTTPRequestHandler):
 
     def _path(self) -> str:
         return urlsplit(self.path).path
+
+    def _list_response(self, collection: str) -> dict:
+        query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+        filter_choices = {
+            "incidents": {
+                "status": INCIDENT_STATUSES,
+                "priority": PRIORITIES,
+                "category": INCIDENT_CATEGORIES,
+            },
+            "resources": {
+                "status": RESOURCE_STATUSES,
+                "kind": RESOURCE_KINDS,
+            },
+            "tasks": {
+                "status": TASK_STATUSES,
+                "priority": PRIORITIES,
+            },
+            "activity": {
+                "entity_type": ("incident", "resource", "task"),
+            },
+        }
+        if collection not in filter_choices:
+            raise RequestProblem("Unsupported collection.", 404)
+        allowed_parameters = {"page", "limit", *filter_choices[collection]}
+        unsupported = set(query) - allowed_parameters
+        if unsupported:
+            raise RequestProblem("Unsupported query parameter(s): " + ", ".join(sorted(unsupported)), 400)
+        if any(len(values) != 1 for values in query.values()):
+            raise RequestProblem("Query parameters must not be repeated.", 400)
+
+        def positive_integer(name: str, default: int, maximum: int | None = None) -> int:
+            raw_value = query.get(name, [str(default)])[0]
+            if not raw_value.isascii() or not raw_value.isdecimal() or len(raw_value) > 9:
+                raise RequestProblem(f"{name} must be a positive decimal integer.", 400)
+            value = int(raw_value)
+            if value < 1 or (maximum is not None and value > maximum):
+                if maximum is None:
+                    raise RequestProblem(f"{name} must be at least 1.", 400)
+                raise RequestProblem(f"{name} must be between 1 and {maximum}.", 400)
+            return value
+
+        filters = {}
+        for name, choices in filter_choices[collection].items():
+            if name in query:
+                selected = query[name][0]
+                if selected not in choices:
+                    raise RequestProblem(
+                        f"{name} must be one of: {', '.join(choices)}.",
+                        400,
+                    )
+                filters[name] = selected
+
+        page = positive_integer("page", 1)
+        limit = positive_integer("limit", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
+        records = [
+            record
+            for record in self.store.list_records(collection)
+            if all(record.get(name) == value for name, value in filters.items())
+        ]
+        total = len(records)
+        page_count = (total + limit - 1) // limit
+        start = (page - 1) * limit
+        return {
+            "items": records[start:start + limit],
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "pages": page_count,
+            "has_previous": page > 1 and page_count > 0,
+            "has_next": page < page_count,
+            "filters": filters,
+        }
 
     def _problem(self, exc: Exception) -> None:
         if isinstance(exc, RequestProblem):
@@ -127,14 +233,18 @@ class DragonHandler(BaseHTTPRequestHandler):
                 self._json({"status": "ok", "schema_version": 1})
             elif path == "/api/dashboard":
                 self._json(self.store.dashboard())
+            elif path == "/api/export":
+                self._json(build_backup(self.store.snapshot()))
+            elif path == "/api/analytics":
+                self._json(build_analytics(self.store.snapshot()))
             elif path == "/api/incidents":
-                self._json({"items": self.store.list_records("incidents")})
+                self._json(self._list_response("incidents"))
             elif path == "/api/resources":
-                self._json({"items": self.store.list_records("resources")})
+                self._json(self._list_response("resources"))
             elif path == "/api/tasks":
-                self._json({"items": self.store.list_records("tasks")})
+                self._json(self._list_response("tasks"))
             elif path == "/api/activity":
-                self._json({"items": self.store.list_records("activity")})
+                self._json(self._list_response("activity"))
             else:
                 self._error("Route not found.", 404)
         except Exception as exc:

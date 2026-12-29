@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,49 @@ class DataStoreTests(unittest.TestCase):
         self.assertEqual(updated["status"], "Completed")
         self.assertEqual(self.store.list_records("activity")[0]["entity_type"], "task")
 
+    def test_rejects_noncanonical_or_non_string_due_dates(self):
+        incident = self.create_incident()
+        invalid_dates = ("20261231", "2026-W01-1", 20261231, False)
+        for due_date in invalid_dates:
+            with self.subTest(due_date=due_date):
+                with self.assertRaises(ValidationError):
+                    self.store.create_task({
+                        "title": "Check date validation",
+                        "incident_id": incident["id"],
+                        "assignee": "Planning Cell",
+                        "due_date": due_date,
+                    })
+
+    def test_null_due_date_is_normalized_to_empty_string(self):
+        incident = self.create_incident()
+        task = self.store.create_task({
+            "title": "Check optional due date",
+            "incident_id": incident["id"],
+            "assignee": "Planning Cell",
+            "due_date": None,
+        })
+        self.assertEqual(task["due_date"], "")
+
+    def test_concurrent_mutations_are_serialized_and_persisted(self):
+        def create_record(index):
+            return self.store.create_incident({
+                "title": f"Concurrent exercise record {index}",
+                "location": "Training sector",
+                "category": "Other",
+            })
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            records = list(executor.map(create_record, range(24)))
+
+        self.assertEqual(len(records), 24)
+        self.assertEqual(len({record["id"] for record in records}), 24)
+        self.assertEqual(len(self.store.list_records("incidents")), 24)
+        self.assertEqual(len(self.store.list_records("activity")), 24)
+
+        reopened = DataStore(self.path)
+        self.assertEqual(len(reopened.list_records("incidents")), 24)
+        self.assertEqual(len({record["id"] for record in reopened.list_records("incidents")}), 24)
+
     def test_persistence_survives_store_reopen(self):
         self.create_incident()
         reopened = DataStore(self.path)
@@ -100,6 +144,43 @@ class DataStoreTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             DataStore(self.path)
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
+
+    def test_malformed_persisted_record_fails_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["incidents"][0]["priority"] = "P9"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'incidents'"):
+            DataStore(self.path)
+
+    def test_duplicate_persisted_identifiers_fail_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["incidents"].append(dict(state["incidents"][0]))
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'incidents'"):
+            DataStore(self.path)
+
+    def test_orphaned_task_relationship_fails_closed(self):
+        incident = self.create_incident()
+        self.store.create_task({
+            "title": "Verify persisted relationship",
+            "incident_id": incident["id"],
+            "assignee": "Planning Cell",
+        })
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["tasks"][0]["incident_id"] = "00000000-0000-0000-0000-000000000001"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'tasks'"):
+            DataStore(self.path)
+
+    def test_malformed_activity_relationship_fails_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["activity"][0]["entity_id"] = "00000000-0000-0000-0000-000000000001"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'activity'"):
+            DataStore(self.path)
 
     def test_invalid_schema_fails_closed(self):
         self.path.write_text(json.dumps({"schema_version": 999}), encoding="utf-8")

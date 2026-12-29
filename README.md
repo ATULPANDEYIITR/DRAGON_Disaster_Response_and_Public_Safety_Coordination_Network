@@ -13,6 +13,10 @@ DRAGON is a local-first coordination workspace for recording incidents, tracking
 - Timestamped activity history for changes made in this workspace.
 - Responsive, accessible dashboard with clear empty, loading, and error states.
 - Local JSON persistence with atomic writes and no third-party runtime dependencies.
+- Versioned JSON backup export with SHA-256 integrity verification and a dashboard download action.
+- Operational analytics for overdue work, upcoming due dates, task completion, resource availability, status distributions, and assignee workload.
+- Interactive incident filtering by search text, status, priority, and category.
+- One-click filter reset, task sorting by due date/priority/recent update, and visual overdue/due-today/due-soon task cues.
 - A loopback-only HTTP server, bounded request bodies, input validation, and security headers.
 
 ## Requirements
@@ -72,18 +76,20 @@ The JSON API is same-origin and intended for the bundled interface:
 |---|---|---|
 | GET | `/api/health` | Process health and schema version |
 | GET | `/api/dashboard` | Aggregated dashboard snapshot |
-| GET | `/api/incidents` | Incident records |
+| GET | `/api/analytics` | Derived workspace metrics, distributions, due-date watchlists, and assignee workload |
+| GET | `/api/export` | Versioned local backup envelope containing the full JSON state and SHA-256 checksum |
+| GET | `/api/incidents` | Incident records (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/incidents` | Create an incident |
 | PATCH | `/api/incidents/{id}` | Update permitted incident fields |
-| GET | `/api/resources` | Resource records |
+| GET | `/api/resources` | Resource records (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/resources` | Create a resource |
 | PATCH | `/api/resources/{id}` | Update resource status |
-| GET | `/api/tasks` | Tasks |
+| GET | `/api/tasks` | Tasks (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/tasks` | Create a task |
 | PATCH | `/api/tasks/{id}` | Update task status |
-| GET | `/api/activity` | Recent activity entries |
+| GET | `/api/activity` | Recent activity (optional `page` and `limit`; includes pagination metadata) |
 
-Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model and request behavior.
+Collection GET endpoints accept optional `page` (default `1`) and `limit` (default `50`, maximum `100`) query parameters and return `items`, `page`, `limit`, `total`, `pages`, `has_previous`, and `has_next`. Incidents support `status`, `priority`, and `category`; resources support `status` and `kind`; tasks support `status` and `priority`; activity supports `entity_type`. Invalid, repeated, or unsupported query parameters return HTTP 400. `/api/analytics` is a read-only derived snapshot using UTC calendar dates; see [docs/ANALYTICS.md](docs/ANALYTICS.md) for metric definitions. Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md) for the data model and engineering decisions.
 
 ## Tests and quality checks
 
@@ -107,13 +113,15 @@ GitHub Actions runs the Python tests and CMake build on pushes and pull requests
 
 ## Architecture
 
-- `dragon/`: standard-library HTTP server, validation, and JSON-backed storage.
-- `web/`: static, same-origin dashboard assets.
+- `dragon/`: standard-library HTTP server, validation, JSON-backed storage, backup integrity, and analytics services.
+- `web/`: static, same-origin dashboard assets, analytics visualizations, and interactive filters.
 - `tests/`: unit and HTTP integration tests.
 - `main.py`: application entry point.
 - `main.cpp` and `CMakeLists.txt`: small C++17 companion build/smoke target.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md), and [docs/ANALYTICS.md](docs/ANALYTICS.md).
+
+Use **Export backup** in the dashboard to download a complete local JSON snapshot. The checksum detects changes to the exported data but is not a digital signature. Backups contain all local records and should be stored in an access-controlled, encrypted location. The application does not currently restore/import backups.
 
 ## Deployment and operational suitability
 

@@ -1,6 +1,6 @@
 "use strict";
 
-const state = { dashboard: null, incidents: [], resources: [], tasks: [], activity: [] };
+const state = { dashboard: null, analytics: null, incidents: [], resources: [], tasks: [], activity: [] };
 const INCIDENT_STATUSES = ["Open", "Monitoring", "Contained", "Resolved"];
 const RESOURCE_STATUSES = ["Available", "Assigned", "Out of service"];
 const TASK_STATUSES = ["Planned", "Active", "Blocked", "Completed"];
@@ -69,9 +69,14 @@ function renderIncidents() {
   const list = byId("incidents-list");
   const query = byId("incident-search").value.trim().toLowerCase();
   const filter = byId("incident-filter").value;
+  const priorityFilter = byId("incident-priority-filter").value;
+  const categoryFilter = byId("incident-category-filter").value;
   const filtered = state.incidents.filter((incident) => {
     const matchesQuery = !query || (incident.title + " " + incident.location).toLowerCase().includes(query);
-    return matchesQuery && (filter === "All" || incident.status === filter);
+    const matchesStatus = filter === "All" || incident.status === filter;
+    const matchesPriority = priorityFilter === "All" || incident.priority === priorityFilter;
+    const matchesCategory = categoryFilter === "All" || incident.category === categoryFilter;
+    return matchesQuery && matchesStatus && matchesPriority && matchesCategory;
   });
   if (!filtered.length) {
     list.innerHTML = '<div class="empty-state">' + (state.incidents.length ? "No incidents match this filter." : "No incidents registered. Start by adding the first incident record.") + "</div>";
@@ -112,11 +117,41 @@ function renderTasks() {
     return;
   }
   const incidents = new Map(state.incidents.map((item) => [item.id, item.title]));
-  list.innerHTML = state.tasks.map((task) => {
+  const overdueIds = new Set((state.analytics?.overdue_items || []).map((item) => item.id));
+  const upcomingIds = new Set((state.analytics?.upcoming_items || []).map((item) => item.id));
+  const sortMode = byId("task-sort").value;
+  const priorityRank = { P1: 1, P2: 2, P3: 3, P4: 4 };
+  const tasks = [...state.tasks].sort((left, right) => {
+    const leftDone = left.status === "Completed";
+    const rightDone = right.status === "Completed";
+    if (leftDone !== rightDone) return leftDone ? 1 : -1;
+    if (sortMode === "priority") {
+      const priorityDiff = (priorityRank[left.priority] || 5) - (priorityRank[right.priority] || 5);
+      if (priorityDiff) return priorityDiff;
+    } else if (sortMode === "updated") {
+      const updatedDiff = String(right.updated_at).localeCompare(String(left.updated_at));
+      if (updatedDiff) return updatedDiff;
+    } else {
+      const leftDue = left.due_date || "9999-12-31";
+      const rightDue = right.due_date || "9999-12-31";
+      const dueDiff = leftDue.localeCompare(rightDue);
+      if (dueDiff) return dueDiff;
+    }
+    return left.title.localeCompare(right.title);
+  });
+  list.innerHTML = tasks.map((task) => {
     const incidentTitle = incidents.get(task.incident_id) || "Incident record unavailable";
     const options = TASK_STATUSES.map((status) => '<option value="' + status + '"' + (task.status === status ? " selected" : "") + ">" + status + "</option>").join("");
+    let dueFlag = "";
+    if (overdueIds.has(task.id)) {
+      dueFlag = '<span class="task-date-flag is-overdue">Overdue</span>';
+    } else if (task.due_date && task.due_date === state.analytics?.as_of) {
+      dueFlag = '<span class="task-date-flag is-today">Due today</span>';
+    } else if (upcomingIds.has(task.id)) {
+      dueFlag = '<span class="task-date-flag is-upcoming">Due soon</span>';
+    }
     return '<article class="task-row"><div class="task-info"><strong>' + escapeHtml(task.title) + '</strong><span>' + escapeHtml(incidentTitle) + "</span></div>" +
-      '<span class="task-assignee">' + escapeHtml(task.assignee) + '</span><span class="task-date">' + escapeHtml(formatDate(task.due_date)) + '</span>' +
+      '<span class="task-assignee">' + escapeHtml(task.assignee) + '</span><span class="task-date"><span>' + escapeHtml(formatDate(task.due_date)) + '</span>' + dueFlag + '</span>' +
       '<label class="task-status-control" for="task-status-' + escapeHtml(task.id) + '"><span class="sr-only">Update status for ' + escapeHtml(task.title) + '</span><select id="task-status-' + escapeHtml(task.id) + '" data-task-status data-id="' + escapeHtml(task.id) + '">' + options + "</select></label></article>";
   }).join("");
 }
@@ -150,6 +185,7 @@ function updateTaskIncidentOptions() {
 function render() {
   renderMetrics();
   renderIncidents();
+  if (window.DragonAnalytics && state.analytics) window.DragonAnalytics.render(state.analytics);
   renderResources();
   renderTasks();
   renderActivity();
@@ -161,8 +197,9 @@ async function load() {
   const refresh = byId("refresh-button");
   refresh.disabled = true;
   try {
-    const data = await api("/api/dashboard");
+    const [data, analytics] = await Promise.all([api("/api/dashboard"), api("/api/analytics")]);
     state.dashboard = data;
+    state.analytics = analytics;
     state.incidents = data.incidents || [];
     state.resources = data.resources || [];
     state.tasks = data.tasks || [];
@@ -176,6 +213,28 @@ async function load() {
     toast(error.message, true);
   } finally {
     refresh.disabled = false;
+  }
+}
+
+async function exportBackup() {
+  const button = byId("export-button");
+  button.disabled = true;
+  try {
+    const backup = await api("/api/export");
+    const blob = new Blob([JSON.stringify(backup, null, 2) + "\n"], { type: "application/json" });
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "dragon-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    toast("Backup downloaded. Store it in a secure location.");
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -208,6 +267,30 @@ async function submitForm(form, path, dialogId, successMessage) {
 }
 
 document.addEventListener("click", (event) => {
+  const clearFilters = event.target.closest("#clear-incident-filters");
+  if (clearFilters) {
+    byId("incident-search").value = "";
+    byId("incident-filter").value = "All";
+    byId("incident-priority-filter").value = "All";
+    byId("incident-category-filter").value = "All";
+    renderIncidents();
+    toast("Incident filters cleared.");
+  }
+  const analyticsFilter = event.target.closest("[data-analytics-filter]");
+  if (analyticsFilter) {
+    const filterControl = {
+      status: "incident-filter",
+      priority: "incident-priority-filter",
+      category: "incident-category-filter"
+    }[analyticsFilter.dataset.analyticsFilter];
+    if (filterControl) {
+      byId(filterControl).value = analyticsFilter.dataset.filterValue;
+      byId("incident-search").value = "";
+      renderIncidents();
+      byId("incidents").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Incident register filtered by " + analyticsFilter.dataset.analyticsFilter + ".");
+    }
+  }
   const opener = event.target.closest("[data-open-dialog]");
   if (opener) openDialog(opener.dataset.openDialog);
   const closer = event.target.closest("[data-close-dialog]");
@@ -240,7 +323,11 @@ document.addEventListener("change", async (event) => {
 
 byId("incident-search").addEventListener("input", renderIncidents);
 byId("incident-filter").addEventListener("change", renderIncidents);
+byId("incident-priority-filter").addEventListener("change", renderIncidents);
+byId("incident-category-filter").addEventListener("change", renderIncidents);
+byId("task-sort").addEventListener("change", renderTasks);
 byId("refresh-button").addEventListener("click", load);
+byId("export-button").addEventListener("click", exportBackup);
 byId("incident-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!event.currentTarget.reportValidity()) return;
