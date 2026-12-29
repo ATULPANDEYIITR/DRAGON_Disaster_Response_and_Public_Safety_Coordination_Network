@@ -26,4 +26,7 @@ Do not publish secrets, personal information, or exploitable details in a public
 - Strict field allowlists and bounded text validation.
 - Static asset allowlist rather than arbitrary filesystem paths.
 - Atomic state-file replacement and refusal to silently reset corrupt state.
+- Strict JSON request parsing rejects duplicate object keys, non-standard constants, and repeated Content-Length headers.
+- Backup export is read-only and remains loopback-only. Export files contain the complete local record set and must be protected as sensitive data.
+- SHA-256 backup checksums detect content changes but are not keyed signatures, do not prove who created a file, and do not protect a backup from an attacker able to replace both data and checksum.
 - Security headers and no external browser assets.

@@ -1,5 +1,7 @@
 # Delivery plan
 
+The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md). Backup format behavior is specified in [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
+
 ## Definition of done
 
 - [x] Preserve the initial repository state on a dedicated backup ref.

@@ -13,6 +13,7 @@ DRAGON is a local-first coordination workspace for recording incidents, tracking
 - Timestamped activity history for changes made in this workspace.
 - Responsive, accessible dashboard with clear empty, loading, and error states.
 - Local JSON persistence with atomic writes and no third-party runtime dependencies.
+- Versioned JSON backup export with SHA-256 integrity verification and a dashboard download action.
 - A loopback-only HTTP server, bounded request bodies, input validation, and security headers.
 
 ## Requirements
@@ -72,6 +73,7 @@ The JSON API is same-origin and intended for the bundled interface:
 |---|---|---|
 | GET | `/api/health` | Process health and schema version |
 | GET | `/api/dashboard` | Aggregated dashboard snapshot |
+| GET | `/api/export` | Versioned local backup envelope containing the full JSON state and SHA-256 checksum |
 | GET | `/api/incidents` | Incident records |
 | POST | `/api/incidents` | Create an incident |
 | PATCH | `/api/incidents/{id}` | Update permitted incident fields |
@@ -107,13 +109,15 @@ GitHub Actions runs the Python tests and CMake build on pushes and pull requests
 
 ## Architecture
 
-- `dragon/`: standard-library HTTP server, validation, and JSON-backed storage.
+- `dragon/`: standard-library HTTP server, validation, JSON-backed storage, and backup integrity utilities.
 - `web/`: static, same-origin dashboard assets.
 - `tests/`: unit and HTTP integration tests.
 - `main.py`: application entry point.
 - `main.cpp` and `CMakeLists.txt`: small C++17 companion build/smoke target.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
+
+Use **Export backup** in the dashboard to download a complete local JSON snapshot. The checksum detects changes to the exported data but is not a digital signature. Backups contain all local records and should be stored in an access-controlled, encrypted location. The application does not currently restore/import backups.
 
 ## Deployment and operational suitability
 

@@ -18,6 +18,9 @@ Threaded Python HTTP server
                   v
           data/state.json
           (atomic file replacement)
+                  |
+                  +-- read-only backup envelope
+                      (canonical JSON + SHA-256)
 ```
 
 No hosted APIs, external JavaScript packages, map tiles, geocoding, identity providers, messaging gateways, or emergency-service integrations are used.
@@ -43,3 +46,8 @@ The data file contains a schema version and arrays for the four record types. Un
 ## Operational boundary
 
 The app does not determine incident severity, verify resource availability, provide hazard analysis, issue alerts, or initiate dispatch. Operators remain responsible for independent validation and use of approved incident command and communications procedures. It is designed for one local user, not a synchronized multi-agency environment.
+
+
+## Backup export
+
+`dragon/backup.py` builds and verifies a versioned backup envelope. `GET /api/export` obtains a defensive snapshot from the store and returns the complete local state with a SHA-256 checksum over canonical JSON bytes. The browser downloads the response as a JSON file. Export is read-only; no import or restore route is provided. See [BACKUP_FORMAT.md](BACKUP_FORMAT.md) for format and handling requirements.

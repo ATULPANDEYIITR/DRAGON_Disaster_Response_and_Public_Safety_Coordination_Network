@@ -5,12 +5,16 @@ All notable project changes are recorded here.
 ## Unreleased
 
 ### Added
+- Versioned local backup export with canonical JSON SHA-256 checksum and a reusable integrity verifier.
+- Dashboard backup download control and `GET /api/export` endpoint.
 - Task status transitions (planned, active, blocked, completed) with activity history.
 - Local-first disaster response coordination workspace scope and safety boundary.
 - Delivery plan, progress log, architecture, and security guidance.
 - Configuration example and expanded repository hygiene rules.
 
 ### Fixed
+- Reject ambiguous JSON object keys, non-standard JSON constants, repeated Content-Length headers, and non-canonical task due-date formats.
+- Reject malformed non-hexadecimal backup checksum values before constant-time comparison.
 - Corrected the HTTP request path helper so it uses the handler instance; this resolved API `NameError` failures found by the integration suite.
 - Permit ephemeral port allocation in the programmatic HTTP server factory for integration tests while retaining strict production port validation.
 
