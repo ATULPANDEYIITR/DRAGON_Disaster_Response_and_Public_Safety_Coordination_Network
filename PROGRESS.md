@@ -173,3 +173,26 @@ The UI adds responsive KPI cards, SVG-based distribution bars, assignee workload
 - No multi-user, public-network, emergency-dispatch, alerting, map, or external service integration has been introduced.
 - Accessibility still needs dedicated automated and manual assessment; UI/UX improvements and keyboard semantics do not constitute an audit.
 - High-volume performance testing, backup restoration, disaster recovery drills, structured logging/monitoring, and hosted deployment design remain future work.
+
+
+## 2026-12-29 task-board usability pass
+
+### Separate commits
+
+1. `033cf1baf52e71297b83dc5f476dffa543b6591f` — `feat: add category chart drill-down` (`web/analytics.js`).
+2. `0458b0126863b28fc681ab5bb52f7d32e82a32b8` — `feat: add task sorting and incident filter reset controls` (`web/index.html`).
+3. `b21ded12981774a9707b29040618390e5fc5fcfc` — `feat: add task sorting and due-date priority cues` (`web/app.js`).
+4. `810cb3b82822469d6b9648e1280c0595ff014316` — `style: highlight task urgency and board controls` (`web/styles.css`).
+5. `e29b245b7a634f49aeacfcdf939d9cd7a0af60e6` — `docs: document task sorting and analytics drill-down UX` (`docs/ANALYTICS.md`).
+6. `ae75a324f67bc730807c4f500fe0dfe40595336b` — `docs: describe task board and filter reset controls` (`README.md`).
+7. `91b34eb88d50dd8d8e995bbfc2fe584a30d25792` — `docs: record task board and filter usability improvements` (`CHANGELOG.md`).
+
+### Verified code head
+
+- Code head: `810cb3b82822469d6b9648e1280c0595ff014316`.
+- GitHub Actions run [52445955861](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52445955861) — **success**.
+- Python 3.11, 3.12, and 3.13 each passed 44 unit/integration tests.
+- JavaScript syntax, Python compilation, static analytics asset delivery, app startup/`/api/health`, C++17/CMake build, and CTest passed.
+- UI interactions added: category chart drill-down; clear all incident filters; task sorting by due date, priority, or latest update; completed tasks remain after incomplete tasks; task-date cues reuse the server's UTC due-date classifications.
+
+Documentation commits followed this tested code head. The latest documentation head has its own workflow run and must be checked separately.
