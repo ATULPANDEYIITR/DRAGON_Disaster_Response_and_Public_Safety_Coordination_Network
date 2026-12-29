@@ -107,6 +107,7 @@
     byId("analytics-charts").innerHTML = [
       panel("Incident status", "SITUATION", data.incident_status, "status"),
       panel("Priority distribution", "PRIORITY MIX", data.incident_priority, "priority"),
+      panel("Incident categories", "RECORDED TYPES", data.incident_category, "category"),
       panel("Resource readiness", "RECORDED CAPACITY", data.resource_status),
       panel("Task lifecycle", "FOLLOW-UP FLOW", data.task_status)
     ].join("");
