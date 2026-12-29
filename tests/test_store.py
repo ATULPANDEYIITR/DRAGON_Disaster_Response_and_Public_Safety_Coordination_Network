@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import unittest
 from pathlib import Path
@@ -112,6 +113,26 @@ class DataStoreTests(unittest.TestCase):
             "due_date": None,
         })
         self.assertEqual(task["due_date"], "")
+
+    def test_concurrent_mutations_are_serialized_and_persisted(self):
+        def create_record(index):
+            return self.store.create_incident({
+                "title": f"Concurrent exercise record {index}",
+                "location": "Training sector",
+                "category": "Other",
+            })
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            records = list(executor.map(create_record, range(24)))
+
+        self.assertEqual(len(records), 24)
+        self.assertEqual(len({record["id"] for record in records}), 24)
+        self.assertEqual(len(self.store.list_records("incidents")), 24)
+        self.assertEqual(len(self.store.list_records("activity")), 24)
+
+        reopened = DataStore(self.path)
+        self.assertEqual(len(reopened.list_records("incidents")), 24)
+        self.assertEqual(len({record["id"] for record in reopened.list_records("incidents")}), 24)
 
     def test_persistence_survives_store_reopen(self):
         self.create_incident()
