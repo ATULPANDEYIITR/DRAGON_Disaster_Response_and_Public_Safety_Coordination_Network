@@ -28,6 +28,12 @@ class BackupTests(unittest.TestCase):
         with self.assertRaisesRegex(BackupError, "checksum verification failed"):
             verify_backup(tampered)
 
+    def test_rejects_non_hexadecimal_checksum(self):
+        document = build_backup(self.state)
+        document["checksum"] = "é" * 64
+        with self.assertRaisesRegex(BackupError, "checksum is invalid"):
+            verify_backup(document)
+
     def test_rejects_unsupported_format_and_version(self):
         document = build_backup(self.state)
         unsupported_format = copy.deepcopy(document)

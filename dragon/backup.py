@@ -62,7 +62,11 @@ def verify_backup(document: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(document.get("data"), dict):
         raise BackupError("Backup data must be a JSON object.")
     checksum = document.get("checksum")
-    if not isinstance(checksum, str) or len(checksum) != 64:
+    if (
+        not isinstance(checksum, str)
+        or len(checksum) != 64
+        or any(character not in "0123456789abcdef" for character in checksum)
+    ):
         raise BackupError("Backup checksum is invalid.")
     actual = hashlib.sha256(_canonical_bytes(document["data"])).hexdigest()
     if not hmac.compare_digest(checksum, actual):
