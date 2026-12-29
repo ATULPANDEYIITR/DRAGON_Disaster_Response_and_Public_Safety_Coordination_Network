@@ -206,9 +206,14 @@ class DataStore:
         for task in state["tasks"]:
             if task["incident_id"] not in incident_ids:
                 invalid("tasks")
+        entity_collections = {
+            "incident": "incidents",
+            "resource": "resources",
+            "task": "tasks",
+        }
         for activity in state["activity"]:
-            entity_ids = collection_ids.get(activity["entity_type"])
-            if entity_ids is None or activity["entity_id"] not in entity_ids:
+            entity_collection = entity_collections.get(activity["entity_type"])
+            if entity_collection is None or activity["entity_id"] not in collection_ids[entity_collection]:
                 invalid("activity")
 
     def _persist(self) -> None:
