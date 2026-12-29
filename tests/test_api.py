@@ -157,6 +157,39 @@ class ApiIntegrationTests(unittest.TestCase):
                 self.assertEqual(status, 400)
                 self.assertIn("error", response)
 
+    def test_analytics_endpoint_returns_derived_workspace_metrics(self):
+        status, incident = self.request("POST", "/api/incidents", {
+            "title": "Analytics exercise incident",
+            "location": "Training sector",
+            "category": "Flood",
+            "priority": "P1",
+        })
+        self.assertEqual(status, 201)
+        status, _ = self.request("POST", "/api/resources", {
+            "name": "Analytics exercise vehicle",
+            "kind": "Vehicle",
+            "status": "Available",
+            "location": "Training base",
+        })
+        self.assertEqual(status, 201)
+        status, _ = self.request("POST", "/api/tasks", {
+            "title": "Analytics exercise task",
+            "incident_id": incident["item"]["id"],
+            "assignee": "Planning Cell",
+            "priority": "P2",
+        })
+        self.assertEqual(status, 201)
+        status, analytics = self.request("GET", "/api/analytics")
+        self.assertEqual(status, 200)
+        self.assertEqual(analytics["totals"]["incidents"], 1)
+        self.assertEqual(analytics["totals"]["resources"], 1)
+        self.assertEqual(analytics["totals"]["tasks"], 1)
+        self.assertEqual(analytics["summary"]["open_incidents"], 1)
+        self.assertEqual(analytics["summary"]["critical_incidents"], 1)
+        self.assertEqual(analytics["summary"]["resource_availability_rate"], 100)
+        self.assertEqual(analytics["workload"][0]["assignee"], "Planning Cell")
+        self.assertEqual(analytics["task_status"][0]["label"], "Planned")
+
     def test_create_incident_and_read_dashboard(self):
         status, created = self.request("POST", "/api/incidents", {
             "title": "Bridge inspection",

@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from .analytics import build_analytics
 from .backup import build_backup
 from .store import (
     INCIDENT_CATEGORIES,
@@ -233,6 +234,8 @@ class DragonHandler(BaseHTTPRequestHandler):
                 self._json(self.store.dashboard())
             elif path == "/api/export":
                 self._json(build_backup(self.store.snapshot()))
+            elif path == "/api/analytics":
+                self._json(build_analytics(self.store.snapshot()))
             elif path == "/api/incidents":
                 self._json(self._list_response("incidents"))
             elif path == "/api/resources":
