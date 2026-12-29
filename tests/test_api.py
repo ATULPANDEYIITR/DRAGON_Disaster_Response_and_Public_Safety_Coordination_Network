@@ -73,6 +73,39 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(state["schema_version"], 1)
         self.assertEqual(state["incidents"][0]["id"], created["item"]["id"])
 
+    def test_incident_list_supports_bounded_pagination(self):
+        for index in range(3):
+            status, _ = self.request("POST", "/api/incidents", {
+                "title": f"Pagination exercise {index}",
+                "location": "Training sector",
+                "category": "Other",
+            })
+            self.assertEqual(status, 201)
+
+        status, page = self.request("GET", "/api/incidents?page=2&limit=2")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(page["items"]), 1)
+        self.assertEqual(page["page"], 2)
+        self.assertEqual(page["limit"], 2)
+        self.assertEqual(page["total"], 3)
+        self.assertEqual(page["pages"], 2)
+        self.assertTrue(page["has_previous"])
+        self.assertFalse(page["has_next"])
+
+    def test_pagination_rejects_invalid_query_parameters(self):
+        invalid_paths = (
+            "/api/incidents?page=0",
+            "/api/incidents?limit=101",
+            "/api/incidents?page=1&page=2",
+            "/api/incidents?sort=priority",
+            "/api/incidents?page=abc",
+        )
+        for path in invalid_paths:
+            with self.subTest(path=path):
+                status, response = self.request("GET", path)
+                self.assertEqual(status, 400)
+                self.assertIn("error", response)
+
     def test_create_incident_and_read_dashboard(self):
         status, created = self.request("POST", "/api/incidents", {
             "title": "Bridge inspection",

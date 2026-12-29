@@ -6,12 +6,14 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .backup import build_backup
 from .store import DataStore, ValidationError
 
 MAX_BODY_BYTES = 32 * 1024
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 100
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -116,6 +118,40 @@ class DragonHandler(BaseHTTPRequestHandler):
     def _path(self) -> str:
         return urlsplit(self.path).path
 
+    def _list_response(self, collection: str) -> dict:
+        query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+        if set(query) - {"page", "limit"}:
+            raise RequestProblem("Only 'page' and 'limit' query parameters are supported.", 400)
+        if any(len(values) != 1 for values in query.values()):
+            raise RequestProblem("Query parameters must not be repeated.", 400)
+
+        def positive_integer(name: str, default: int, maximum: int | None = None) -> int:
+            raw_value = query.get(name, [str(default)])[0]
+            if not raw_value.isascii() or not raw_value.isdecimal() or len(raw_value) > 9:
+                raise RequestProblem(f"{name} must be a positive decimal integer.", 400)
+            value = int(raw_value)
+            if value < 1 or (maximum is not None and value > maximum):
+                if maximum is None:
+                    raise RequestProblem(f"{name} must be at least 1.", 400)
+                raise RequestProblem(f"{name} must be between 1 and {maximum}.", 400)
+            return value
+
+        page = positive_integer("page", 1)
+        limit = positive_integer("limit", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
+        records = self.store.list_records(collection)
+        total = len(records)
+        page_count = (total + limit - 1) // limit
+        start = (page - 1) * limit
+        return {
+            "items": records[start:start + limit],
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "pages": page_count,
+            "has_previous": page > 1 and page_count > 0,
+            "has_next": page < page_count,
+        }
+
     def _problem(self, exc: Exception) -> None:
         if isinstance(exc, RequestProblem):
             self._error(str(exc), exc.status)
@@ -151,13 +187,13 @@ class DragonHandler(BaseHTTPRequestHandler):
             elif path == "/api/export":
                 self._json(build_backup(self.store.snapshot()))
             elif path == "/api/incidents":
-                self._json({"items": self.store.list_records("incidents")})
+                self._json(self._list_response("incidents"))
             elif path == "/api/resources":
-                self._json({"items": self.store.list_records("resources")})
+                self._json(self._list_response("resources"))
             elif path == "/api/tasks":
-                self._json({"items": self.store.list_records("tasks")})
+                self._json(self._list_response("tasks"))
             elif path == "/api/activity":
-                self._json({"items": self.store.list_records("activity")})
+                self._json(self._list_response("activity"))
             else:
                 self._error("Route not found.", 404)
         except Exception as exc:
