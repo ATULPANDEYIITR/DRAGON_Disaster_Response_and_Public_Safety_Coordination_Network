@@ -1,6 +1,6 @@
 # Delivery plan
 
-The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md). Backup format behavior is specified in [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
+The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md). Backup format behavior is specified in [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md), and analytics metrics are defined in [docs/ANALYTICS.md](docs/ANALYTICS.md).
 
 ## Definition of done
 
@@ -62,3 +62,15 @@ The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [doc
 - [x] Add concurrent store mutation regression coverage.
 - [x] Run the Python 3.11–3.13 matrix, JavaScript syntax and application startup checks, and C++17/CMake/CTest successfully.
 - [ ] Continue with server-side filters, overdue-task analytics, structured observability, API schema, automated security/accessibility checks, and stronger backup/recovery workflows.
+
+
+## 2026-12-29 analytics and interface tranche
+
+- [x] Add a dedicated analytics service and read-only `GET /api/analytics` endpoint.
+- [x] Add due-date summaries, task completion rate, resource availability rate, status distributions, and assignee workload.
+- [x] Add a separate browser analytics renderer with responsive chart, KPI, workload, and due-date components.
+- [x] Refresh dashboard color system, hierarchy, chart panels, cards, and responsive behavior.
+- [x] Add chart-to-incident-filter interactions and combined search/status/priority/category filters.
+- [x] Serve the new analytics JavaScript asset and include it in CI syntax and HTTP asset checks.
+- [x] Document analytics behavior and metric limitations.
+- [ ] Continue with structured observability, OpenAPI schemas, accessibility automation/manual review, broader load tests, and recovery drills.
