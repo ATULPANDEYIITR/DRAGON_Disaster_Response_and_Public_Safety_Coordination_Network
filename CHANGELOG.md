@@ -5,10 +5,14 @@ All notable project changes are recorded here.
 ## Unreleased
 
 ### Added
+- Dedicated analytics service and read-only `/api/analytics` endpoint for UTC due-date counts, status distributions, completion/availability rates, and assignee workload.
+- Dynamic analytics dashboard module with responsive KPI cards, SVG charts, due-date watchlist, and chart-to-filter interactions.
+- Combined incident search, status, priority, and category filters.
 - Bounded server-side pagination for incidents, resources, tasks, and activity collections.
 - Fail-closed validation of persisted record structures, identifiers, timestamps, enums, and cross-record references.
 - Concurrent mutation regression coverage for the JSON-backed store.
 - Versioned local backup export with canonical JSON SHA-256 checksum and a reusable integrity verifier.
+- Dedicated `web/analytics.js` renderer, vibrant responsive chart and KPI styling, and first-party JavaScript syntax checks in CI.
 - Dashboard backup download control and `GET /api/export` endpoint.
 - Task status transitions (planned, active, blocked, completed) with activity history.
 - Local-first disaster response coordination workspace scope and safety boundary.
