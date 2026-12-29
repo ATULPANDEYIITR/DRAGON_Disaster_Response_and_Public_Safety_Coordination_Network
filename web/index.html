@@ -8,6 +8,7 @@
   <meta name="description" content="DRAGON local-first incident, resource, and task coordination workspace.">
   <title>DRAGON | Coordination workspace</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/analytics.js" defer></script>
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
@@ -22,6 +23,7 @@
       </a>
       <nav class="top-nav" aria-label="Primary navigation">
         <a class="nav-link is-active" href="#overview">Overview</a>
+        <a class="nav-link" href="#analytics">Analytics</a>
         <a class="nav-link" href="#incidents">Incidents</a>
         <a class="nav-link" href="#resources">Resources</a>
         <a class="nav-link" href="#tasks">Tasks</a>
@@ -86,8 +88,52 @@
         </article>
       </section>
 
+      <section class="analytics-section" id="analytics" aria-labelledby="analytics-title">
+        <div class="analytics-heading">
+          <div>
+            <span class="section-kicker">01 / WORKSPACE INTELLIGENCE</span>
+            <h2 id="analytics-title">Operational analytics</h2>
+            <p>Live summaries calculated from records in this local workspace.</p>
+          </div>
+          <div class="analytics-updated">
+            <span class="analytics-live-dot" aria-hidden="true"></span>
+            <span id="analytics-as-of">Awaiting workspace data</span>
+          </div>
+        </div>
+        <div class="analytics-summary" id="analytics-summary" aria-live="polite">
+          <div class="analytics-loading">Loading operational summaries…</div>
+        </div>
+        <div class="analytics-dashboard">
+          <div class="analytics-charts" id="analytics-charts">
+            <div class="panel analytics-panel"><div class="analytics-loading">Preparing distribution charts…</div></div>
+          </div>
+          <div class="analytics-sidebar">
+            <article class="panel analytics-panel workload-panel">
+              <div class="analytics-panel-heading">
+                <div><span class="analytics-overline">TEAM LOAD</span><h3>Open work by assignee</h3></div>
+                <span class="panel-mark" aria-hidden="true">WL</span>
+              </div>
+              <div id="analytics-workload" class="analytics-list">
+                <div class="analytics-loading">Loading workload…</div>
+              </div>
+            </article>
+            <article class="panel analytics-panel risk-panel">
+              <div class="analytics-panel-heading">
+                <div><span class="analytics-overline">FOLLOW-UP WATCH</span><h3>Due-date watchlist</h3></div>
+                <span class="risk-count" id="analytics-overdue-count">0 overdue</span>
+              </div>
+              <div id="analytics-overdue" class="analytics-list">
+                <div class="analytics-loading">Loading due-date records…</div>
+              </div>
+              <a class="analytics-footer-link" href="#tasks">Open task board <span aria-hidden="true">→</span></a>
+            </article>
+          </div>
+        </div>
+        <p class="analytics-disclaimer" id="analytics-disclaimer">Metrics reflect local records only. They do not independently verify field conditions or resource availability.</p>
+      </section>
+
       <div class="section-heading">
-        <div><span class="section-kicker">01 / SITUATION</span><h2>Incident overview</h2></div>
+        <div><span class="section-kicker">02 / SITUATION</span><h2>Incident overview</h2></div>
         <a class="text-link" href="#incidents">View all incidents <span aria-hidden="true">→</span></a>
       </div>
 
@@ -111,6 +157,29 @@
                 <option value="Monitoring">Monitoring</option>
                 <option value="Contained">Contained</option>
                 <option value="Resolved">Resolved</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Filter incidents by priority</span>
+              <select id="incident-priority-filter">
+                <option value="All">All priorities</option>
+                <option value="P1">P1 · Critical</option>
+                <option value="P2">P2 · High</option>
+                <option value="P3">P3 · Elevated</option>
+                <option value="P4">P4 · Routine</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Filter incidents by category</span>
+              <select id="incident-category-filter">
+                <option value="All">All categories</option>
+                <option value="Weather">Weather</option>
+                <option value="Fire">Fire</option>
+                <option value="Flood">Flood</option>
+                <option value="Medical">Medical</option>
+                <option value="Infrastructure">Infrastructure</option>
+                <option value="Hazardous materials">Hazardous materials</option>
+                <option value="Other">Other</option>
               </select>
             </label>
           </div>
