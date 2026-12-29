@@ -61,7 +61,8 @@ The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [doc
 - [x] Add bounded pagination to all collection read endpoints.
 - [x] Add concurrent store mutation regression coverage.
 - [x] Run the Python 3.11–3.13 matrix, JavaScript syntax and application startup checks, and C++17/CMake/CTest successfully.
-- [ ] Continue with server-side filters, overdue-task analytics, structured observability, API schema, automated security/accessibility checks, and stronger backup/recovery workflows.
+- [x] Complete validated server-side filters and overdue-task analytics.
+- [ ] Continue with structured observability, API schema, automated security/accessibility checks, and stronger backup/recovery workflows.
 
 
 ## 2026-12-29 analytics and interface tranche
@@ -71,6 +72,7 @@ The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [doc
 - [x] Add a separate browser analytics renderer with responsive chart, KPI, workload, and due-date components.
 - [x] Refresh dashboard color system, hierarchy, chart panels, cards, and responsive behavior.
 - [x] Add chart-to-incident-filter interactions and combined search/status/priority/category filters.
+- [x] Add category chart drill-down, one-click filter reset, task sorting, and due-date urgency indicators.
 - [x] Serve the new analytics JavaScript asset and include it in CI syntax and HTTP asset checks.
 - [x] Document analytics behavior and metric limitations.
 - [ ] Continue with structured observability, OpenAPI schemas, accessibility automation/manual review, broader load tests, and recovery drills.
