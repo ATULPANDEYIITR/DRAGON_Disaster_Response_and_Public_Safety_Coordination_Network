@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .backup import build_backup
 from .store import DataStore, ValidationError
 
 MAX_BODY_BYTES = 32 * 1024
@@ -127,6 +128,8 @@ class DragonHandler(BaseHTTPRequestHandler):
                 self._json({"status": "ok", "schema_version": 1})
             elif path == "/api/dashboard":
                 self._json(self.store.dashboard())
+            elif path == "/api/export":
+                self._json(build_backup(self.store.snapshot()))
             elif path == "/api/incidents":
                 self._json({"items": self.store.list_records("incidents")})
             elif path == "/api/resources":

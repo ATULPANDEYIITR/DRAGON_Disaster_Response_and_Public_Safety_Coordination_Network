@@ -5,6 +5,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from dragon.backup import verify_backup
 from dragon.server import create_server
 
 
@@ -43,6 +44,21 @@ class ApiIntegrationTests(unittest.TestCase):
         with urlopen(self.base + "/", timeout=3) as response:
             self.assertEqual(response.status, 200)
             self.assertIn(b"DRAGON", response.read())
+
+    def test_export_returns_verifiable_snapshot(self):
+        status, created = self.request("POST", "/api/incidents", {
+            "title": "Backup exercise record",
+            "location": "Training sector",
+            "category": "Infrastructure",
+        })
+        self.assertEqual(status, 201)
+
+        status, backup = self.request("GET", "/api/export")
+        self.assertEqual(status, 200)
+        self.assertEqual(backup["format"], "dragon-backup")
+        state = verify_backup(backup)
+        self.assertEqual(state["schema_version"], 1)
+        self.assertEqual(state["incidents"][0]["id"], created["item"]["id"])
 
     def test_create_incident_and_read_dashboard(self):
         status, created = self.request("POST", "/api/incidents", {

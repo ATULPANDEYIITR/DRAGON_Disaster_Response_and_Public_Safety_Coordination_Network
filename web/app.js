@@ -179,6 +179,28 @@ async function load() {
   }
 }
 
+async function exportBackup() {
+  const button = byId("export-button");
+  button.disabled = true;
+  try {
+    const backup = await api("/api/export");
+    const blob = new Blob([JSON.stringify(backup, null, 2) + "\n"], { type: "application/json" });
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "dragon-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    toast("Backup downloaded. Store it in a secure location.");
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function openDialog(id) {
   const dialog = byId(id);
   if (!dialog) return;
@@ -241,6 +263,7 @@ document.addEventListener("change", async (event) => {
 byId("incident-search").addEventListener("input", renderIncidents);
 byId("incident-filter").addEventListener("change", renderIncidents);
 byId("refresh-button").addEventListener("click", load);
+byId("export-button").addEventListener("click", exportBackup);
 byId("incident-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!event.currentTarget.reportValidity()) return;
