@@ -75,12 +75,141 @@ class DataStore:
             loaded = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise RuntimeError("The DRAGON state file cannot be read. Restore a valid backup; it was not changed.") from exc
-        if not isinstance(loaded, dict) or loaded.get("schema_version") != SCHEMA_VERSION:
+        if not isinstance(loaded, dict) or type(loaded.get("schema_version")) is not int or loaded.get("schema_version") != SCHEMA_VERSION:
             raise RuntimeError("Unsupported or invalid DRAGON state schema. The state file was not changed.")
+        expected_top_level = {"schema_version", "incidents", "resources", "tasks", "activity"}
+        if set(loaded) != expected_top_level:
+            raise RuntimeError("Invalid DRAGON state: unexpected top-level fields. The state file was not changed.")
         for key in ("incidents", "resources", "tasks", "activity"):
             if not isinstance(loaded.get(key), list):
                 raise RuntimeError(f"Invalid DRAGON state: '{key}' must be a list. The state file was not changed.")
+        self._validate_loaded_state(loaded)
         return loaded
+
+    @staticmethod
+    def _validate_loaded_state(state: dict[str, Any]) -> None:
+        """Validate persisted records before any API or dashboard code can consume them."""
+        schemas = {
+            "incidents": {
+                "fields": {"id", "title", "location", "category", "priority", "status", "summary", "created_at", "updated_at"},
+                "text": {"title": (3, 120), "location": (2, 120), "summary": (0, 600)},
+                "choices": {
+                    "category": INCIDENT_CATEGORIES,
+                    "priority": PRIORITIES,
+                    "status": INCIDENT_STATUSES,
+                },
+            },
+            "resources": {
+                "fields": {"id", "name", "kind", "status", "location", "notes", "created_at", "updated_at"},
+                "text": {"name": (2, 100), "location": (2, 120), "notes": (0, 300)},
+                "choices": {
+                    "kind": RESOURCE_KINDS,
+                    "status": RESOURCE_STATUSES,
+                },
+            },
+            "tasks": {
+                "fields": {"id", "title", "incident_id", "assignee", "priority", "status", "due_date", "created_at", "updated_at"},
+                "text": {"title": (3, 120), "assignee": (2, 80)},
+                "choices": {
+                    "priority": PRIORITIES,
+                    "status": TASK_STATUSES,
+                },
+            },
+            "activity": {
+                "fields": {"id", "timestamp", "action", "detail", "entity_type", "entity_id"},
+                "text": {"action": (1, 80), "detail": (1, 300)},
+                "choices": {"entity_type": ("incident", "resource", "task")},
+            },
+        }
+        identifiers: set[str] = set()
+        incident_ids: set[str] = set()
+        collection_ids: dict[str, set[str]] = {
+            "incidents": set(),
+            "resources": set(),
+            "tasks": set(),
+        }
+
+        def invalid(collection: str) -> None:
+            raise RuntimeError(
+                f"Invalid DRAGON state: malformed '{collection}' records or relationships. "
+                "The state file was not changed."
+            )
+
+        def validate_id(value: Any, collection: str) -> str:
+            if not isinstance(value, str):
+                invalid(collection)
+            try:
+                canonical = str(uuid.UUID(value))
+            except (ValueError, AttributeError):
+                invalid(collection)
+            if canonical != value or value in identifiers:
+                invalid(collection)
+            identifiers.add(value)
+            return value
+
+        def validate_timestamp(value: Any, collection: str) -> None:
+            if not isinstance(value, str):
+                invalid(collection)
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                invalid(collection)
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                invalid(collection)
+
+        for collection, schema in schemas.items():
+            expected_fields = schema["fields"]
+            for record in state[collection]:
+                if not isinstance(record, dict) or set(record) != expected_fields:
+                    invalid(collection)
+                record_id = validate_id(record.get("id"), collection)
+                if collection in collection_ids:
+                    collection_ids[collection].add(record_id)
+                for field, bounds in schema["text"].items():
+                    value = record.get(field)
+                    if not isinstance(value, str):
+                        invalid(collection)
+                    try:
+                        cleaned = _text(value, field, bounds[0], bounds[1])
+                    except ValidationError:
+                        invalid(collection)
+                    if cleaned != value:
+                        invalid(collection)
+                for field, choices in schema["choices"].items():
+                    value = record.get(field)
+                    if not isinstance(value, str) or value not in choices:
+                        invalid(collection)
+                if collection == "incidents":
+                    incident_ids.add(record_id)
+                if collection == "tasks":
+                    incident_id = record.get("incident_id")
+                    try:
+                        canonical_incident_id = str(uuid.UUID(incident_id))
+                    except (ValueError, TypeError, AttributeError):
+                        invalid(collection)
+                    if canonical_incident_id != incident_id:
+                        invalid(collection)
+                    due_date = record.get("due_date")
+                    if not isinstance(due_date, str):
+                        invalid(collection)
+                    if due_date:
+                        try:
+                            parsed_due_date = date.fromisoformat(due_date)
+                        except ValueError:
+                            invalid(collection)
+                        if parsed_due_date.isoformat() != due_date:
+                            invalid(collection)
+                timestamp_fields = ("timestamp",) if collection == "activity" else ("created_at", "updated_at")
+                for field in timestamp_fields:
+                    validate_timestamp(record.get(field), collection)
+
+        for task in state["tasks"]:
+            if task["incident_id"] not in incident_ids:
+                invalid("tasks")
+        for activity in state["activity"]:
+            entity_ids = collection_ids.get(activity["entity_type"])
+            if entity_ids is None or activity["entity_id"] not in entity_ids:
+                invalid("activity")
 
     def _persist(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

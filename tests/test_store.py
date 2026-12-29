@@ -124,6 +124,43 @@ class DataStoreTests(unittest.TestCase):
             DataStore(self.path)
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
 
+    def test_malformed_persisted_record_fails_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["incidents"][0]["priority"] = "P9"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'incidents'"):
+            DataStore(self.path)
+
+    def test_duplicate_persisted_identifiers_fail_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["incidents"].append(dict(state["incidents"][0]))
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'incidents'"):
+            DataStore(self.path)
+
+    def test_orphaned_task_relationship_fails_closed(self):
+        incident = self.create_incident()
+        self.store.create_task({
+            "title": "Verify persisted relationship",
+            "incident_id": incident["id"],
+            "assignee": "Planning Cell",
+        })
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["tasks"][0]["incident_id"] = "00000000-0000-0000-0000-000000000001"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'tasks'"):
+            DataStore(self.path)
+
+    def test_malformed_activity_relationship_fails_closed(self):
+        self.create_incident()
+        state = json.loads(self.path.read_text(encoding="utf-8"))
+        state["activity"][0]["entity_id"] = "00000000-0000-0000-0000-000000000001"
+        self.path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "malformed 'activity'"):
+            DataStore(self.path)
+
     def test_invalid_schema_fails_closed(self):
         self.path.write_text(json.dumps({"schema_version": 999}), encoding="utf-8")
         with self.assertRaises(RuntimeError):
