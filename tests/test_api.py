@@ -92,6 +92,57 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertTrue(page["has_previous"])
         self.assertFalse(page["has_next"])
 
+    def test_collection_lists_support_validated_domain_filters(self):
+        for title, priority, status in (
+            ("Open critical record", "P1", "Open"),
+            ("Resolved routine record", "P4", "Resolved"),
+        ):
+            result_status, _ = self.request("POST", "/api/incidents", {
+                "title": title,
+                "location": "Training sector",
+                "category": "Flood",
+                "priority": priority,
+                "status": status,
+            })
+            self.assertEqual(result_status, 201)
+
+        status, filtered = self.request(
+            "GET",
+            "/api/incidents?status=Open&priority=P1&category=Flood",
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(filtered["total"], 1)
+        self.assertEqual(filtered["filters"], {
+            "status": "Open",
+            "priority": "P1",
+            "category": "Flood",
+        })
+        self.assertEqual(filtered["items"][0]["title"], "Open critical record")
+
+        result_status, _ = self.request("POST", "/api/resources", {
+            "name": "Training vehicle",
+            "kind": "Vehicle",
+            "location": "Training base",
+            "status": "Available",
+        })
+        self.assertEqual(result_status, 201)
+        status, resources = self.request("GET", "/api/resources?kind=Vehicle&status=Available")
+        self.assertEqual(status, 200)
+        self.assertEqual(resources["total"], 1)
+        self.assertEqual(resources["items"][0]["kind"], "Vehicle")
+
+    def test_collection_filters_reject_unknown_values_and_wrong_collection_fields(self):
+        for path in (
+            "/api/incidents?status=Unknown",
+            "/api/resources?priority=P1",
+            "/api/tasks?kind=Vehicle",
+            "/api/activity?entity_type=operator",
+        ):
+            with self.subTest(path=path):
+                status, response = self.request("GET", path)
+                self.assertEqual(status, 400)
+                self.assertIn("error", response)
+
     def test_pagination_rejects_invalid_query_parameters(self):
         invalid_paths = (
             "/api/incidents?page=0",

@@ -9,7 +9,16 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .backup import build_backup
-from .store import DataStore, ValidationError
+from .store import (
+    INCIDENT_CATEGORIES,
+    INCIDENT_STATUSES,
+    PRIORITIES,
+    RESOURCE_KINDS,
+    RESOURCE_STATUSES,
+    TASK_STATUSES,
+    DataStore,
+    ValidationError,
+)
 
 MAX_BODY_BYTES = 32 * 1024
 DEFAULT_PAGE_SIZE = 50
@@ -120,8 +129,30 @@ class DragonHandler(BaseHTTPRequestHandler):
 
     def _list_response(self, collection: str) -> dict:
         query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
-        if set(query) - {"page", "limit"}:
-            raise RequestProblem("Only 'page' and 'limit' query parameters are supported.", 400)
+        filter_choices = {
+            "incidents": {
+                "status": INCIDENT_STATUSES,
+                "priority": PRIORITIES,
+                "category": INCIDENT_CATEGORIES,
+            },
+            "resources": {
+                "status": RESOURCE_STATUSES,
+                "kind": RESOURCE_KINDS,
+            },
+            "tasks": {
+                "status": TASK_STATUSES,
+                "priority": PRIORITIES,
+            },
+            "activity": {
+                "entity_type": ("incident", "resource", "task"),
+            },
+        }
+        if collection not in filter_choices:
+            raise RequestProblem("Unsupported collection.", 404)
+        allowed_parameters = {"page", "limit", *filter_choices[collection]}
+        unsupported = set(query) - allowed_parameters
+        if unsupported:
+            raise RequestProblem("Unsupported query parameter(s): " + ", ".join(sorted(unsupported)), 400)
         if any(len(values) != 1 for values in query.values()):
             raise RequestProblem("Query parameters must not be repeated.", 400)
 
@@ -136,9 +167,24 @@ class DragonHandler(BaseHTTPRequestHandler):
                 raise RequestProblem(f"{name} must be between 1 and {maximum}.", 400)
             return value
 
+        filters = {}
+        for name, choices in filter_choices[collection].items():
+            if name in query:
+                selected = query[name][0]
+                if selected not in choices:
+                    raise RequestProblem(
+                        f"{name} must be one of: {', '.join(choices)}.",
+                        400,
+                    )
+                filters[name] = selected
+
         page = positive_integer("page", 1)
         limit = positive_integer("limit", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
-        records = self.store.list_records(collection)
+        records = [
+            record
+            for record in self.store.list_records(collection)
+            if all(record.get(name) == value for name, value in filters.items())
+        ]
         total = len(records)
         page_count = (total + limit - 1) // limit
         start = (page - 1) * limit
@@ -150,6 +196,7 @@ class DragonHandler(BaseHTTPRequestHandler):
             "pages": page_count,
             "has_previous": page > 1 and page_count > 0,
             "has_next": page < page_count,
+            "filters": filters,
         }
 
     def _problem(self, exc: Exception) -> None:
