@@ -41,10 +41,12 @@ The endpoint reads a store snapshot and does not mutate records.
 
 ## Dashboard interactions
 
-- Priority and incident status chart rows are buttons. Selecting one applies the matching incident-register filter and scrolls to the register.
-- The incident register combines free-text search with status, priority, and category filters.
+- Incident status, priority, and category chart rows are buttons. Selecting one applies the matching incident-register filter and scrolls to the register.
+- The incident register combines free-text search with status, priority, and category filters. **Clear filters** resets all four controls at once.
 - The workload panel ranks assignee labels by the number of incomplete tasks.
 - The due-date watchlist separates overdue tasks from upcoming due dates and links to the task board.
+- The task board can be sorted by due date, priority, or last update. Completed tasks remain below incomplete work.
+- Task rows display overdue, due-today, and due-soon indicators using the same UTC classification supplied by the analytics endpoint.
 - The page refresh action reloads the dashboard and analytics snapshot together.
 
 ## Data and safety boundaries
