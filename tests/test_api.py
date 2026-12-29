@@ -57,6 +57,9 @@ class ApiIntegrationTests(unittest.TestCase):
         with urlopen(self.base + "/", timeout=3) as response:
             self.assertEqual(response.status, 200)
             self.assertIn(b"DRAGON", response.read())
+        with urlopen(self.base + "/assets/analytics.js", timeout=3) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn(b"DragonAnalytics", response.read())
 
     def test_export_returns_verifiable_snapshot(self):
         status, created = self.request("POST", "/api/incidents", {
