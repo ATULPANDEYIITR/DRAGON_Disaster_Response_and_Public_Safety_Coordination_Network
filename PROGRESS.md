@@ -78,7 +78,7 @@
 - Repository: `ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network`.
 - Working branch: `feat/dragon-backup-integrity-and-reliability`.
 - Default branch at assessment: `main`, parent `97be71753833482442497f33b65e1490543e9bd1`.
-- Latest branch head at this verification: `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`.
+- Earlier verified code head at the end of the initial reliability tranche: `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`.
 - Development PR: [#1](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/pull/1), open and draft; not merged.
 - The remote `main` ref was left unchanged by this tranche.
 
@@ -126,3 +126,50 @@
 - No authentication, authorization, TLS, database migration, automated restore, or real emergency-service integration was introduced.
 - No external security/accessibility audit, high-volume load test, disaster recovery drill, or operational acceptance was performed.
 - Release tagging remains unavailable through the current connected GitHub actions.
+
+
+## 2026-12-29 expansion phase — analytics and dashboard experience
+
+### Analytics backend
+
+- `8de1d584f96ab603038d0c1c9f3b7cb8ec45efd7` — `feat: add operational analytics and workload summaries`.
+- Added `dragon/analytics.py`, `GET /api/analytics`, deterministic date-injected unit tests, and an HTTP integration test.
+- Derived metrics include incident and resource distributions, open/critical incidents, overdue/due-today/due-within-seven-days counts, task completion rate, recorded resource availability rate, and ranked assignee workload.
+- CI run [52445063707](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52445063707) passed: 44 tests on Python 3.11, 3.12, and 3.13; JavaScript syntax, live server health, and C++17/CMake/CTest checks also passed.
+
+### Dashboard and UI commits
+
+Each listed file-level change was committed separately on the feature branch:
+
+1. `c7ca12342ea8a21f14a59751ed9ab852c78c852c` — `feat: add reusable analytics visualization module` (`web/analytics.js`).
+2. `0b475e143ce820436ff5ab000bfeb65017d457d2` — `style: add vibrant analytics dashboard design system` (`web/styles.css`).
+3. `4dde1cf9dc5d4b46b70b7cc50f95cbae7352d4f3` — `feat: add analytics workspace and richer incident filters` (`web/index.html`).
+4. `b7f647c2cb412f3003944664ecbf4afbfc7c4968` — `feat: connect analytics dashboard and interactive incident filters` (`web/app.js`).
+5. `48e0bb6e38ab69dce7cf3ec47e294d2abd29aeee` — `feat: serve analytics visualization asset` (`dragon/server.py`).
+6. `b23227f1466ad9986d8421076f872e95adbd52b1` — `test: verify analytics dashboard asset delivery` (`tests/test_api.py`).
+7. `f52fec09f0c0a8da797c695cdb9d5da5221c155b` — `ci: validate analytics dashboard JavaScript` (`.github/workflows/ci.yml`).
+
+The UI adds responsive KPI cards, SVG-based distribution bars, assignee workload bars, an overdue/upcoming due-date watchlist, chart-to-filter interactions, combined incident search/status/priority/category filters, brighter color accents, and improved responsive layouts. The analytics renderer is first-party JavaScript with no charting dependency.
+
+### Documentation commits
+
+1. `33878e89c12610054cc626446dacfc934f96d175` — `docs: add operational analytics reference` (`docs/ANALYTICS.md`).
+2. `d8e40cf445fd70e968cae9a21d5612751071e4dd` — `docs: document analytics endpoint and dashboard features` (`README.md`).
+3. `1eab9abff22e12fa202eb97504dfe345b2ad5d14` — `docs: describe analytics service and dashboard architecture` (`docs/ARCHITECTURE.md`).
+4. `a4532c9fe24475b3b3f819db6357922cdff9af55` — `docs: record analytics and dashboard experience improvements` (`CHANGELOG.md`).
+5. `44737a9d5c92cc9f53b4ca8cee8ac28d12e73d1c` — `docs: record analytics and interface delivery milestones` (`PLAN.md`).
+
+### Verification
+
+- UI code head: `f52fec09f0c0a8da797c695cdb9d5da5221c155b`.
+- GitHub Actions run [52445505159](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52445505159) completed successfully.
+- Python 3.11, 3.12, and 3.13 each passed 44 unit/integration tests.
+- Python compile, both first-party JavaScript syntax checks, static analytics asset delivery, live application startup/`/api/health`, C++17/CMake build, and CTest passed.
+- Documentation-only commits followed this verified code head; their resulting latest branch-head workflow must be checked separately before declaring that exact final head green.
+
+### Remaining scope
+
+- Analytics is based on local stored records and uses UTC calendar dates. It is not external validation or emergency intelligence.
+- No multi-user, public-network, emergency-dispatch, alerting, map, or external service integration has been introduced.
+- Accessibility still needs dedicated automated and manual assessment; UI/UX improvements and keyboard semantics do not constitute an audit.
+- High-volume performance testing, backup restoration, disaster recovery drills, structured logging/monitoring, and hosted deployment design remain future work.
