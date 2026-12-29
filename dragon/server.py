@@ -19,6 +19,19 @@ ASSETS = {
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON object key.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON constant '{value}' is not supported.")
+
+
 
 class DragonHandler(BaseHTTPRequestHandler):
     store: DataStore
@@ -55,9 +68,12 @@ class DragonHandler(BaseHTTPRequestHandler):
     def _read_json(self) -> dict:
         if self.headers.get_content_type() != "application/json":
             raise RequestProblem("Content-Type must be application/json.", 415)
-        raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
+        length_headers = self.headers.get_all("Content-Length", [])
+        if not length_headers:
             raise RequestProblem("Content-Length is required.", 411)
+        if len(length_headers) != 1:
+            raise RequestProblem("Multiple Content-Length headers are not allowed.", 400)
+        raw_length = length_headers[0]
         try:
             length = int(raw_length)
         except ValueError as exc:
@@ -67,8 +83,12 @@ class DragonHandler(BaseHTTPRequestHandler):
         if length > MAX_BODY_BYTES:
             raise RequestProblem("Request body exceeds 32 KiB.", 413)
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            payload = json.loads(
+                self.rfile.read(length).decode("utf-8"),
+                object_pairs_hook=_reject_duplicate_json_keys,
+                parse_constant=_reject_json_constant,
+            )
+        except (UnicodeDecodeError, ValueError) as exc:
             raise RequestProblem("Request body must be valid UTF-8 JSON.", 400) from exc
         if not isinstance(payload, dict):
             raise RequestProblem("JSON body must be an object.", 400)

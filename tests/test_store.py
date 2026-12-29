@@ -90,6 +90,29 @@ class DataStoreTests(unittest.TestCase):
         self.assertEqual(updated["status"], "Completed")
         self.assertEqual(self.store.list_records("activity")[0]["entity_type"], "task")
 
+    def test_rejects_noncanonical_or_non_string_due_dates(self):
+        incident = self.create_incident()
+        invalid_dates = ("20261231", "2026-W01-1", 20261231, False)
+        for due_date in invalid_dates:
+            with self.subTest(due_date=due_date):
+                with self.assertRaises(ValidationError):
+                    self.store.create_task({
+                        "title": "Check date validation",
+                        "incident_id": incident["id"],
+                        "assignee": "Planning Cell",
+                        "due_date": due_date,
+                    })
+
+    def test_null_due_date_is_normalized_to_empty_string(self):
+        incident = self.create_incident()
+        task = self.store.create_task({
+            "title": "Check optional due date",
+            "incident_id": incident["id"],
+            "assignee": "Planning Cell",
+            "due_date": None,
+        })
+        self.assertEqual(task["due_date"], "")
+
     def test_persistence_survives_store_reopen(self):
         self.create_incident()
         reopened = DataStore(self.path)

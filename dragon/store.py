@@ -241,13 +241,17 @@ class DataStore:
     def create_task(self, payload: dict[str, Any]) -> dict[str, Any]:
         _keys(payload, {"title", "incident_id", "assignee", "priority", "status", "due_date"})
         due_date = payload.get("due_date", "")
+        if due_date is None:
+            due_date = ""
+        if not isinstance(due_date, str):
+            raise ValidationError("due_date must use YYYY-MM-DD format.")
         if due_date:
-            if not isinstance(due_date, str):
-                raise ValidationError("due_date must use YYYY-MM-DD format.")
             try:
-                date.fromisoformat(due_date)
+                parsed_due_date = date.fromisoformat(due_date)
             except ValueError as exc:
                 raise ValidationError("due_date must use YYYY-MM-DD format.") from exc
+            if parsed_due_date.isoformat() != due_date:
+                raise ValidationError("due_date must use YYYY-MM-DD format.")
         now = _timestamp()
         record = {
             "id": str(uuid.uuid4()),

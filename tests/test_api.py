@@ -37,6 +37,19 @@ class ApiIntegrationTests(unittest.TestCase):
         except HTTPError as error:
             return error.code, json.loads(error.read().decode("utf-8"))
 
+    def raw_request(self, method, path, body, content_type="application/json"):
+        request = Request(
+            self.base + path,
+            data=body,
+            headers={"Content-Type": content_type},
+            method=method,
+        )
+        try:
+            with urlopen(request, timeout=3) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except HTTPError as error:
+            return error.code, json.loads(error.read().decode("utf-8"))
+
     def test_health_and_static_dashboard(self):
         status, health = self.request("GET", "/api/health")
         self.assertEqual(status, 200)
@@ -88,6 +101,17 @@ class ApiIntegrationTests(unittest.TestCase):
         status, updated = self.request("PATCH", "/api/tasks/" + task_id, {"status": "Completed"})
         self.assertEqual(status, 200)
         self.assertEqual(updated["item"]["status"], "Completed")
+
+    def test_rejects_duplicate_json_object_keys(self):
+        body = b'{"title":"First title","title":"Second title","location":"North sector"}'
+        status, response = self.raw_request("POST", "/api/incidents", body)
+        self.assertEqual(status, 400)
+        self.assertIn("error", response)
+
+    def test_rejects_non_standard_json_constants(self):
+        status, response = self.raw_request("POST", "/api/incidents", b'{"title":NaN}')
+        self.assertEqual(status, 400)
+        self.assertIn("error", response)
 
     def test_rejects_invalid_content_type(self):
         status, body = self.request("POST", "/api/incidents", {}, content_type="text/plain")
