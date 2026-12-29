@@ -16,6 +16,7 @@ DRAGON is a local-first coordination workspace for recording incidents, tracking
 - Versioned JSON backup export with SHA-256 integrity verification and a dashboard download action.
 - Operational analytics for overdue work, upcoming due dates, task completion, resource availability, status distributions, and assignee workload.
 - Interactive incident filtering by search text, status, priority, and category.
+- One-click filter reset, task sorting by due date/priority/recent update, and visual overdue/due-today/due-soon task cues.
 - A loopback-only HTTP server, bounded request bodies, input validation, and security headers.
 
 ## Requirements
