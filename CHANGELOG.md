@@ -8,6 +8,7 @@ All notable project changes are recorded here.
 - Dedicated analytics service and read-only `/api/analytics` endpoint for UTC due-date counts, status distributions, completion/availability rates, and assignee workload.
 - Dynamic analytics dashboard module with responsive KPI cards, SVG charts, due-date watchlist, and chart-to-filter interactions.
 - Combined incident search, status, priority, and category filters.
+- Incident category chart drill-down, one-click filter reset, task sorting, and overdue/due-today/due-soon task indicators.
 - Bounded server-side pagination for incidents, resources, tasks, and activity collections.
 - Fail-closed validation of persisted record structures, identifiers, timestamps, enums, and cross-record references.
 - Concurrent mutation regression coverage for the JSON-backed store.
