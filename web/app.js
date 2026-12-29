@@ -1,6 +1,6 @@
 "use strict";
 
-const state = { dashboard: null, incidents: [], resources: [], tasks: [], activity: [] };
+const state = { dashboard: null, analytics: null, incidents: [], resources: [], tasks: [], activity: [] };
 const INCIDENT_STATUSES = ["Open", "Monitoring", "Contained", "Resolved"];
 const RESOURCE_STATUSES = ["Available", "Assigned", "Out of service"];
 const TASK_STATUSES = ["Planned", "Active", "Blocked", "Completed"];
@@ -69,9 +69,14 @@ function renderIncidents() {
   const list = byId("incidents-list");
   const query = byId("incident-search").value.trim().toLowerCase();
   const filter = byId("incident-filter").value;
+  const priorityFilter = byId("incident-priority-filter").value;
+  const categoryFilter = byId("incident-category-filter").value;
   const filtered = state.incidents.filter((incident) => {
     const matchesQuery = !query || (incident.title + " " + incident.location).toLowerCase().includes(query);
-    return matchesQuery && (filter === "All" || incident.status === filter);
+    const matchesStatus = filter === "All" || incident.status === filter;
+    const matchesPriority = priorityFilter === "All" || incident.priority === priorityFilter;
+    const matchesCategory = categoryFilter === "All" || incident.category === categoryFilter;
+    return matchesQuery && matchesStatus && matchesPriority && matchesCategory;
   });
   if (!filtered.length) {
     list.innerHTML = '<div class="empty-state">' + (state.incidents.length ? "No incidents match this filter." : "No incidents registered. Start by adding the first incident record.") + "</div>";
@@ -150,6 +155,7 @@ function updateTaskIncidentOptions() {
 function render() {
   renderMetrics();
   renderIncidents();
+  if (window.DragonAnalytics && state.analytics) window.DragonAnalytics.render(state.analytics);
   renderResources();
   renderTasks();
   renderActivity();
@@ -161,8 +167,9 @@ async function load() {
   const refresh = byId("refresh-button");
   refresh.disabled = true;
   try {
-    const data = await api("/api/dashboard");
+    const [data, analytics] = await Promise.all([api("/api/dashboard"), api("/api/analytics")]);
     state.dashboard = data;
+    state.analytics = analytics;
     state.incidents = data.incidents || [];
     state.resources = data.resources || [];
     state.tasks = data.tasks || [];
@@ -230,6 +237,21 @@ async function submitForm(form, path, dialogId, successMessage) {
 }
 
 document.addEventListener("click", (event) => {
+  const analyticsFilter = event.target.closest("[data-analytics-filter]");
+  if (analyticsFilter) {
+    const filterControl = {
+      status: "incident-filter",
+      priority: "incident-priority-filter",
+      category: "incident-category-filter"
+    }[analyticsFilter.dataset.analyticsFilter];
+    if (filterControl) {
+      byId(filterControl).value = analyticsFilter.dataset.filterValue;
+      byId("incident-search").value = "";
+      renderIncidents();
+      byId("incidents").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Incident register filtered by " + analyticsFilter.dataset.analyticsFilter + ".");
+    }
+  }
   const opener = event.target.closest("[data-open-dialog]");
   if (opener) openDialog(opener.dataset.openDialog);
   const closer = event.target.closest("[data-close-dialog]");
@@ -262,6 +284,8 @@ document.addEventListener("change", async (event) => {
 
 byId("incident-search").addEventListener("input", renderIncidents);
 byId("incident-filter").addEventListener("change", renderIncidents);
+byId("incident-priority-filter").addEventListener("change", renderIncidents);
+byId("incident-category-filter").addEventListener("change", renderIncidents);
 byId("refresh-button").addEventListener("click", load);
 byId("export-button").addEventListener("click", exportBackup);
 byId("incident-form").addEventListener("submit", (event) => {
