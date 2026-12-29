@@ -182,6 +182,7 @@
                 <option value="Other">Other</option>
               </select>
             </label>
+            <button class="button button-quiet button-small clear-filters-button" type="button" id="clear-incident-filters">Clear filters</button>
           </div>
           <div class="records-list" id="incidents-list" aria-live="polite">
             <div class="loading-state"><span class="loader"></span> Loading incident records…</div>
@@ -215,7 +216,7 @@
       </section>
 
       <div class="section-heading section-heading-spaced" id="resources">
-        <div><span class="section-kicker">02 / CAPACITY</span><h2>Resource register</h2></div>
+        <div><span class="section-kicker">03 / CAPACITY</span><h2>Resource register</h2></div>
         <button class="button button-outline" type="button" data-open-dialog="resource-dialog"><span aria-hidden="true">+</span> Add resource</button>
       </div>
       <section class="panel section-panel">
@@ -229,13 +230,23 @@
       </section>
 
       <div class="section-heading section-heading-spaced" id="tasks">
-        <div><span class="section-kicker">03 / EXECUTION</span><h2>Follow-up tasks</h2></div>
+        <div><span class="section-kicker">04 / EXECUTION</span><h2>Follow-up tasks</h2></div>
         <button class="button button-outline" id="new-task-button" type="button" data-open-dialog="task-dialog"><span aria-hidden="true">+</span> Create task</button>
       </div>
       <section class="panel section-panel">
         <div class="panel-header">
           <div><h3>Task board</h3><p>Actions linked to an incident and an accountable team or role</p></div>
-          <span class="count-pill" id="task-count">0 RECORDS</span>
+          <div class="task-toolbar">
+            <label class="select-wrap task-sort-wrap">
+              <span class="sr-only">Sort tasks</span>
+              <select id="task-sort">
+                <option value="due">Sort: due date</option>
+                <option value="priority">Sort: priority</option>
+                <option value="updated">Sort: recently updated</option>
+              </select>
+            </label>
+            <span class="count-pill" id="task-count">0 RECORDS</span>
+          </div>
         </div>
         <div class="task-list" id="tasks-list" aria-live="polite">
           <div class="empty-state">No tasks have been created yet.</div>
@@ -243,7 +254,7 @@
       </section>
 
       <div class="section-heading section-heading-spaced" id="activity">
-        <div><span class="section-kicker">04 / RECORD</span><h2>Activity timeline</h2></div>
+        <div><span class="section-kicker">05 / RECORD</span><h2>Activity timeline</h2></div>
         <span class="quiet-label">LATEST CHANGES</span>
       </div>
       <section class="panel activity-panel">
