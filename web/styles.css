@@ -468,3 +468,47 @@ body {
   .analytics-updated { font-size: 8px; }
   .filter-row > * { min-width: 100%; flex-basis: 100%; }
 }
+
+
+/* Task board interaction and due-date cues. */
+.task-toolbar { display: flex; align-items: center; gap: 10px; }
+.task-sort-wrap select { min-height: 32px; font-size: 9px; }
+.clear-filters-button { flex: 0 0 auto; min-height: 34px; }
+.task-date { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.task-date-flag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.task-date-flag.is-overdue {
+  border-color: rgba(255,105,120,.28);
+  color: #ff9aa5;
+  background: rgba(255,105,120,.10);
+}
+.task-date-flag.is-today {
+  border-color: rgba(240,184,93,.28);
+  color: #f4c978;
+  background: rgba(240,184,93,.10);
+}
+.task-date-flag.is-upcoming {
+  border-color: rgba(85,217,239,.24);
+  color: #83e6f3;
+  background: rgba(85,217,239,.08);
+}
+@media (max-width: 760px) {
+  .task-toolbar { align-items: flex-end; flex-direction: column-reverse; gap: 7px; }
+  .task-toolbar .count-pill { align-self: flex-end; }
+  .task-sort-wrap { width: 100%; }
+  .task-sort-wrap select { width: 100%; max-width: none; }
+}
+@media (max-width: 520px) {
+  .clear-filters-button { width: 100%; }
+  .task-toolbar { grid-column: 1 / -1; width: 100%; }
+}
