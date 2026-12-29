@@ -117,11 +117,41 @@ function renderTasks() {
     return;
   }
   const incidents = new Map(state.incidents.map((item) => [item.id, item.title]));
-  list.innerHTML = state.tasks.map((task) => {
+  const overdueIds = new Set((state.analytics?.overdue_items || []).map((item) => item.id));
+  const upcomingIds = new Set((state.analytics?.upcoming_items || []).map((item) => item.id));
+  const sortMode = byId("task-sort").value;
+  const priorityRank = { P1: 1, P2: 2, P3: 3, P4: 4 };
+  const tasks = [...state.tasks].sort((left, right) => {
+    const leftDone = left.status === "Completed";
+    const rightDone = right.status === "Completed";
+    if (leftDone !== rightDone) return leftDone ? 1 : -1;
+    if (sortMode === "priority") {
+      const priorityDiff = (priorityRank[left.priority] || 5) - (priorityRank[right.priority] || 5);
+      if (priorityDiff) return priorityDiff;
+    } else if (sortMode === "updated") {
+      const updatedDiff = String(right.updated_at).localeCompare(String(left.updated_at));
+      if (updatedDiff) return updatedDiff;
+    } else {
+      const leftDue = left.due_date || "9999-12-31";
+      const rightDue = right.due_date || "9999-12-31";
+      const dueDiff = leftDue.localeCompare(rightDue);
+      if (dueDiff) return dueDiff;
+    }
+    return left.title.localeCompare(right.title);
+  });
+  list.innerHTML = tasks.map((task) => {
     const incidentTitle = incidents.get(task.incident_id) || "Incident record unavailable";
     const options = TASK_STATUSES.map((status) => '<option value="' + status + '"' + (task.status === status ? " selected" : "") + ">" + status + "</option>").join("");
+    let dueFlag = "";
+    if (overdueIds.has(task.id)) {
+      dueFlag = '<span class="task-date-flag is-overdue">Overdue</span>';
+    } else if (task.due_date && task.due_date === state.analytics?.as_of) {
+      dueFlag = '<span class="task-date-flag is-today">Due today</span>';
+    } else if (upcomingIds.has(task.id)) {
+      dueFlag = '<span class="task-date-flag is-upcoming">Due soon</span>';
+    }
     return '<article class="task-row"><div class="task-info"><strong>' + escapeHtml(task.title) + '</strong><span>' + escapeHtml(incidentTitle) + "</span></div>" +
-      '<span class="task-assignee">' + escapeHtml(task.assignee) + '</span><span class="task-date">' + escapeHtml(formatDate(task.due_date)) + '</span>' +
+      '<span class="task-assignee">' + escapeHtml(task.assignee) + '</span><span class="task-date"><span>' + escapeHtml(formatDate(task.due_date)) + '</span>' + dueFlag + '</span>' +
       '<label class="task-status-control" for="task-status-' + escapeHtml(task.id) + '"><span class="sr-only">Update status for ' + escapeHtml(task.title) + '</span><select id="task-status-' + escapeHtml(task.id) + '" data-task-status data-id="' + escapeHtml(task.id) + '">' + options + "</select></label></article>";
   }).join("");
 }
@@ -237,6 +267,15 @@ async function submitForm(form, path, dialogId, successMessage) {
 }
 
 document.addEventListener("click", (event) => {
+  const clearFilters = event.target.closest("#clear-incident-filters");
+  if (clearFilters) {
+    byId("incident-search").value = "";
+    byId("incident-filter").value = "All";
+    byId("incident-priority-filter").value = "All";
+    byId("incident-category-filter").value = "All";
+    renderIncidents();
+    toast("Incident filters cleared.");
+  }
   const analyticsFilter = event.target.closest("[data-analytics-filter]");
   if (analyticsFilter) {
     const filterControl = {
@@ -286,6 +325,7 @@ byId("incident-search").addEventListener("input", renderIncidents);
 byId("incident-filter").addEventListener("change", renderIncidents);
 byId("incident-priority-filter").addEventListener("change", renderIncidents);
 byId("incident-category-filter").addEventListener("change", renderIncidents);
+byId("task-sort").addEventListener("change", renderTasks);
 byId("refresh-button").addEventListener("click", load);
 byId("export-button").addEventListener("click", exportBackup);
 byId("incident-form").addEventListener("submit", (event) => {
