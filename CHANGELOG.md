@@ -5,6 +5,9 @@ All notable project changes are recorded here.
 ## Unreleased
 
 ### Added
+- Bounded server-side pagination for incidents, resources, tasks, and activity collections.
+- Fail-closed validation of persisted record structures, identifiers, timestamps, enums, and cross-record references.
+- Concurrent mutation regression coverage for the JSON-backed store.
 - Versioned local backup export with canonical JSON SHA-256 checksum and a reusable integrity verifier.
 - Dashboard backup download control and `GET /api/export` endpoint.
 - Task status transitions (planned, active, blocked, completed) with activity history.
@@ -24,7 +27,8 @@ All notable project changes are recorded here.
 - Added CI across Python 3.11–3.13 and the CMake companion target.
 
 ### Verification
-- GitHub Actions run #51500663833 passed on the final code commit: 20 Python unit/integration tests on each of Python 3.11, 3.12, and 3.13; JavaScript syntax checks and app startup/health smoke checks on each matrix job; C++17/CMake build and CTest 1/1.
+- GitHub Actions run [#52444294838](https://github.com/${repo}/actions/runs/52444294838) passed on branch head `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`: 37 Python unit/integration tests on each of Python 3.11, 3.12, and 3.13; Python compilation, JavaScript syntax, and app startup/health smoke checks passed in each Python job; C++17/CMake build and CTest passed.
+- An intermediate persisted-state validation commit exposed an activity reference mapping regression; the fix was committed separately and the subsequent CI run passed. See `PROGRESS.md` for both run links.
 
 ### Notes
 - The initial repository was a minimal Python/C++ scaffold with no application workflows or automated tests.

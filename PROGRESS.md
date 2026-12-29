@@ -75,15 +75,54 @@
 
 ## Current development tranche — 2026-12-29
 
+- Repository: `ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network`.
 - Working branch: `feat/dragon-backup-integrity-and-reliability`.
-- Baseline parent: `97be71753833482442497f33b65e1490543e9bd1` (`main` at assessment time).
-- Assessment and 26-item roadmap: commit `0a57d0f840e39adacda9aa9f220f66efa263c209`.
-- Backup export, verifier, dashboard control, and backup/API tests: commit `1d00ac9761b0c64bfd47b99f521d464aa3616013`.
-- Strict JSON parsing and canonical due-date validation: commit `abe8d1650f7b944f068940f65057500b9a7988ae`.
-- Backup checksum character validation: commit `4bcd2f33bdb34ed98a34061c9175a83041a28402`.
-- Draft pull request: [#1](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/pull/1); not merged.
-- Initial CI for backup export commit `1d00ac9`: success, run [52443560621](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52443560621).
-- CI for subsequent hardening commit `abe8d16`: triggered by the pull request; verify its final conclusion before treating the tranche as validated.
-- CI for current head `4bcd2f3`: pending a completed workflow run at the time this progress note was prepared.
-- Local clone and local workstation git status are not available through this connected GitHub API workflow. No statement is made about uncommitted changes on the owner's workstation.
-- No PR has been merged and `main` has not been changed by this tranche.
+- Default branch at assessment: `main`, parent `97be71753833482442497f33b65e1490543e9bd1`.
+- Latest branch head at this verification: `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`.
+- Development PR: [#1](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/pull/1), open and draft; not merged.
+- The remote `main` ref was left unchanged by this tranche.
+
+### Separate development commits
+
+1. `0a57d0f840e39adacda9aa9f220f66efa263c209` — `docs: record repository assessment and engineering roadmap`.
+2. `1d00ac9761b0c64bfd47b99f521d464aa3616013` — `feat: add verifiable local backup export`.
+3. `abe8d1650f7b944f068940f65057500b9a7988ae` — `security: reject ambiguous JSON and normalize task dates`.
+4. `4bcd2f33bdb34ed98a34061c9175a83041a28402` — `fix: validate backup checksum encoding`.
+5. `4ec4445fd9baa3502151c8ed08b471cd7b397d80` — `docs: document backup format and reliability roadmap`.
+6. `0a13e3008fa830f62b53efd00e03de84e2c52ed2` — `security: validate persisted records and relationships on load`.
+7. `512563b6a47633aa68bf7a2bf9d0d1215577e99c` — `fix: map activity entity types to stored collections`.
+8. `734ef0ea27a585de5e819edc1666a3744f64783c` — `feat: add bounded pagination to collection APIs`.
+9. `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2` — `test: verify concurrent store mutations`.
+
+### Completed implementation
+
+- Versioned backup export, canonical JSON SHA-256 integrity check, reusable verifier, and dashboard download.
+- No restore/import route; the export remains read-only.
+- Strict JSON request parsing for duplicate object keys and non-standard constants; reject repeated Content-Length headers.
+- Canonical task due-date validation.
+- Deep fail-closed validation of persisted records, unique IDs, timestamp shape/timezone, enum values, and task/activity relationships.
+- Bounded pagination for incidents, resources, tasks, and activity. Default page size 50; maximum 100.
+- Concurrent-write regression test: 24 parallel incident creates, unique IDs, and successful persistence reopen.
+- Assessment, backup format, architecture, API behavior, security, changelog, and continuity documentation updated.
+
+### Final code verification for current tested head
+
+- Commit: `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`.
+- GitHub Actions run: [52444294838](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52444294838) — **success**.
+- Python 3.11: 37 unit/integration tests passed.
+- Python 3.12: 37 unit/integration tests passed.
+- Python 3.13: 37 unit/integration tests passed.
+- Python compile, JavaScript syntax, and actual server startup/`/api/health` smoke checks passed in each Python matrix job.
+- C++17/CMake configure and build passed; CTest passed.
+- Previous validated pagination run: [52444155193](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52444155193), 36 tests per Python version.
+- The first persisted-state validator run failed because activity entity types were singular while store collection names were plural. This failure is retained in run [52443932004](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52443932004). A separate fix commit `512563b` corrected the mapping; run [52444019108](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52444019108) passed. No failing result was hidden or represented as successful.
+
+### Remaining constraints
+
+- The connected GitHub API was used for remote inspection and commits. Local workstation git status and uncommitted local files are not exposed through this workflow and therefore were not verified.
+- No commit was made to `main`; no PR was merged and no force-push was used.
+- Branch-protection settings could not be read through the connected integration (403 response).
+- No deployment was performed. DRAGON remains loopback-only and single-user.
+- No authentication, authorization, TLS, database migration, automated restore, or real emergency-service integration was introduced.
+- No external security/accessibility audit, high-volume load test, disaster recovery drill, or operational acceptance was performed.
+- Release tagging remains unavailable through the current connected GitHub actions.

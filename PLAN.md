@@ -50,3 +50,15 @@ The 2026-12-29 assessment and prioritized expansion roadmap are recorded in [doc
 3. Local-first operation and zero runtime dependencies to minimize setup and supply-chain risk.
 4. No automatic emergency calls, dispatch, public warnings, map/geolocation claims, or integrations without a validated requirement.
 5. Do not describe this single-user prototype as production-certified or operationally approved for life-safety use.
+
+
+## 2026-12-29 reliability tranche
+
+- [x] Add repository assessment and 26-item prioritized roadmap.
+- [x] Add read-only versioned backup export, SHA-256 integrity check, verifier, and dashboard download.
+- [x] Harden JSON request parsing and task due-date canonicalization.
+- [x] Validate persisted records and cross-record references before accepting local state.
+- [x] Add bounded pagination to all collection read endpoints.
+- [x] Add concurrent store mutation regression coverage.
+- [x] Run the Python 3.11–3.13 matrix, JavaScript syntax and application startup checks, and C++17/CMake/CTest successfully.
+- [ ] Continue with server-side filters, overdue-task analytics, structured observability, API schema, automated security/accessibility checks, and stronger backup/recovery workflows.

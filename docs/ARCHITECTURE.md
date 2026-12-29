@@ -36,9 +36,10 @@ The data file contains a schema version and arrays for the four record types. Un
 
 ## Request behavior
 
-- Read endpoints return JSON snapshots.
+- Read endpoints return JSON snapshots. Collection endpoints (`incidents`, `resources`, `tasks`, `activity`) support bounded `page` and `limit` parameters (defaults 1 and 50; maximum limit 100) and return pagination metadata alongside `items`.
 - Create/update endpoints accept JSON only, enforce a 32 KiB body cap, validate field names and lengths, and return structured errors.
-- Mutations are serialized under a re-entrant lock.
+- Mutations are serialized under a re-entrant lock. The store reload validator checks exact record fields, text bounds, enums, canonical UUIDs and uniqueness, timezone-aware timestamps, canonical task due dates, and task/activity relationships before persisted state is accepted.
+- Regression coverage exercises concurrent writes from multiple threads and reopens the resulting state file.
 - Writes use a temporary file in the destination directory followed by atomic replacement.
 - Requests must use the expected loopback Host header; browser mutations with an Origin header must match that host.
 - Static files are served only from a fixed route allowlist.

@@ -124,3 +124,24 @@ The following items are grounded in the inspected architecture. Items involving 
 The inspected CI workflow runs Python compilation, JavaScript syntax validation, Python unit/HTTP integration tests on Python 3.11–3.13, a live loopback health check, and a CMake/C++17 build with CTest. The latest inspected run for the assessment head was successful: [Actions run 51500915460](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/51500915460).
 
 This baseline does not constitute an independent security audit, accessibility audit, load test, deployment validation, or life-safety certification.
+
+
+## Execution status — 2026-12-29 branch tranche
+
+The following roadmap items have been implemented on `feat/dragon-backup-integrity-and-reliability` and checked through GitHub Actions:
+
+| Roadmap ID | Status | Implemented evidence |
+|---|---|---|
+| R01 | Complete for current schema | Deep validation of loaded records, UUID uniqueness, timestamps, enums, and entity relationships; fail-closed regression tests |
+| R02 | Complete for covered HTTP parser cases | Duplicate JSON keys, non-standard constants, and repeated Content-Length headers rejected |
+| R03 | Complete | Versioned local backup export with canonical SHA-256 checksum and dashboard download |
+| R04 | Complete as a verifier foundation | Format/version/algorithm/checksum verifier; no import/restore endpoint |
+| R05 | Complete for this tranche | Backup, parser, date, pagination, and persisted-state regression coverage |
+| R06 | Complete | Bounded pagination for all four collection endpoints |
+| R16 | Initial concurrency coverage added | 24 concurrent mutations, unique IDs, persistence reopen; broader load testing remains outstanding |
+
+Current tested branch head: `398bf4edf7daed58aeb3f234ba5f6ae774a4c7b2`. GitHub Actions run [52444294838](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52444294838) completed successfully. The Python 3.11, 3.12, and 3.13 jobs each passed 37 unit/integration tests; JavaScript syntax and live health checks passed in each Python job; the C++17/CMake build and CTest passed.
+
+The intermediate persisted-state validator commit `0a13e3008fa830f62b53efd00e03de84e2c52ed2` exposed an activity relationship mapping regression in CI run [52443932004](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52443932004). The fix was committed separately as `512563b6a47633aa68bf7a2bf9d0d1215577e99c`, and the corrective matrix run [52444019108](https://github.com/ATULPANDEYIITR/DRAGON_Disaster_Response_and_Public_Safety_Coordination_Network/actions/runs/52444019108) passed before pagination and concurrency work continued.
+
+Items R07–R15 and R17–R26 remain future work or gated design decisions. A concurrency regression test is not a load/performance benchmark. CI success is not an independent security, accessibility, resilience, deployment, or safety certification.

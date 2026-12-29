@@ -74,18 +74,18 @@ The JSON API is same-origin and intended for the bundled interface:
 | GET | `/api/health` | Process health and schema version |
 | GET | `/api/dashboard` | Aggregated dashboard snapshot |
 | GET | `/api/export` | Versioned local backup envelope containing the full JSON state and SHA-256 checksum |
-| GET | `/api/incidents` | Incident records |
+| GET | `/api/incidents` | Incident records (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/incidents` | Create an incident |
 | PATCH | `/api/incidents/{id}` | Update permitted incident fields |
-| GET | `/api/resources` | Resource records |
+| GET | `/api/resources` | Resource records (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/resources` | Create a resource |
 | PATCH | `/api/resources/{id}` | Update resource status |
-| GET | `/api/tasks` | Tasks |
+| GET | `/api/tasks` | Tasks (optional `page` and `limit`; includes pagination metadata) |
 | POST | `/api/tasks` | Create a task |
 | PATCH | `/api/tasks/{id}` | Update task status |
-| GET | `/api/activity` | Recent activity entries |
+| GET | `/api/activity` | Recent activity (optional `page` and `limit`; includes pagination metadata) |
 
-Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model and request behavior.
+Collection GET endpoints accept optional `page` (default `1`) and `limit` (default `50`, maximum `100`) query parameters and return `items`, `page`, `limit`, `total`, `pages`, `has_previous`, and `has_next`. Invalid, repeated, or unsupported query parameters return HTTP 400. Mutating API requests require JSON and reject cross-origin browser requests. Request bodies are limited to 32 KiB. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ASSESSMENT_AND_ROADMAP.md](docs/ASSESSMENT_AND_ROADMAP.md) for the data model and engineering decisions.
 
 ## Tests and quality checks
 
